@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-11-28T02:47:06.105Z",
+ "atualizadoEm": "2026-11-28T18:59:48.107Z",
  "nota": "LFT é pós-fixada: `taxa` aqui é o ágio/deságio sobre a Selic (pode ser negativo), não uma taxa cheia; `duration` é null por construção.",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "fontes": {
@@ -16,14 +16,14 @@
    "vencimento": "2027-03-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-11-26",
+   "data": "2026-11-27",
    "anosAteVencer": 0.246,
    "taxa": 0.03,
    "taxaCompra": 0.03,
    "taxaVenda": 0.04,
-   "pu": 20385.18,
-   "puCompra": 20385.18,
-   "puVenda": 20374.23,
+   "pu": 20395.46,
+   "puCompra": 20395.46,
+   "puVenda": 20384.5,
    "duration": {
     "macaulayAnos": null,
     "modificada": null,
@@ -31,7 +31,7 @@
     "variacaoPrecoMais1pp": null,
     "variacaoPrecoMenos1pp": null
    },
-   "pontosNaSerie": 1447,
+   "pontosNaSerie": 1448,
    "secundario": {
     "fonte": "ANBIMA — mercado secundário",
     "taxaIndicativa": 0.03,
@@ -47,14 +47,14 @@
    "vencimento": "2028-03-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-11-26",
+   "data": "2026-11-27",
    "anosAteVencer": 1.25,
    "taxa": 0.04,
    "taxaCompra": 0.04,
    "taxaVenda": 0.05,
-   "pu": 20376.19,
-   "puCompra": 20376.19,
-   "puVenda": 20363.19,
+   "pu": 20386.13,
+   "puCompra": 20386.13,
+   "puVenda": 20373.15,
    "duration": {
     "macaulayAnos": null,
     "modificada": null,
@@ -62,7 +62,7 @@
     "variacaoPrecoMais1pp": null,
     "variacaoPrecoMenos1pp": null
    },
-   "pontosNaSerie": 453,
+   "pontosNaSerie": 454,
    "secundario": {
     "fonte": "ANBIMA — mercado secundário",
     "taxaIndicativa": 0.0425,
@@ -78,14 +78,14 @@
    "vencimento": "2029-03-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-11-26",
+   "data": "2026-11-27",
    "anosAteVencer": 2.234,
    "taxa": 0.06,
    "taxaCompra": 0.06,
    "taxaVenda": 0.07,
-   "pu": 20360.78,
-   "puCompra": 20360.78,
-   "puVenda": 20345.77,
+   "pu": 20370.49,
+   "puCompra": 20370.49,
+   "puVenda": 20355.49,
    "duration": {
     "macaulayAnos": null,
     "modificada": null,
@@ -93,7 +93,7 @@
     "variacaoPrecoMais1pp": null,
     "variacaoPrecoMenos1pp": null
    },
-   "pontosNaSerie": 969,
+   "pontosNaSerie": 970,
    "secundario": {
     "fonte": "ANBIMA — mercado secundário",
     "taxaIndicativa": 0.0582,
@@ -109,14 +109,14 @@
    "vencimento": "2031-03-01",
    "comCupom": false,
    "destaque": true,
-   "data": "2026-11-26",
+   "data": "2026-11-27",
    "anosAteVencer": 4.218,
    "taxa": 0.11,
    "taxaCompra": 0.11,
    "taxaVenda": 0.12,
-   "pu": 20290.88,
-   "puCompra": 20290.88,
-   "puVenda": 20271.86,
+   "pu": 20299.92,
+   "puCompra": 20299.92,
+   "puVenda": 20280.9,
    "duration": {
     "macaulayAnos": null,
     "modificada": null,
@@ -124,7 +124,7 @@
     "variacaoPrecoMais1pp": null,
     "variacaoPrecoMenos1pp": null
    },
-   "pontosNaSerie": 453,
+   "pontosNaSerie": 454,
    "secundario": {
     "fonte": "ANBIMA — mercado secundário",
     "taxaIndicativa": 0.1131,
