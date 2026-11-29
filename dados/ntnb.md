@@ -1,7 +1,7 @@
 # NTN-B — Tesouro IPCA+
 
-Retrato gerado automaticamente em 2026-11-28T18:59:48.107Z.
-Fonte: Tesouro Nacional (Tesouro Transparente) + ANBIMA (mercado secundário).
+Retrato gerado automaticamente em 2026-11-29T01:24:22.046Z.
+Fonte: Tesouro Nacional (Tesouro Transparente).
 
 | Vencimento | Título | Taxa real | PU (R$) | Duration | Dur. mod. | +1 p.p. | −1 p.p. | Data |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |

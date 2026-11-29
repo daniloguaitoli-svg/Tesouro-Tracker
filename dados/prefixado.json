@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-11-28T18:59:48.107Z",
+ "atualizadoEm": "2026-11-29T01:24:22.046Z",
  "nota": "Taxas NOMINAIS (a.a., sem correção pela inflação) — não compare diretamente com as taxas reais do ntnb.json.",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "fontes": {
@@ -55,14 +55,7 @@
     "variacaoPrecoMais1pp": -0.08,
     "variacaoPrecoMenos1pp": 0.08
    },
-   "pontosNaSerie": 1971,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 13.6228,
-    "taxaCompra": 13.6385,
-    "taxaVenda": 13.5858,
-    "pu": 1035.604227
-   }
+   "pontosNaSerie": 1971
   },
   {
    "slug": "prefixado-2028-01-01",
@@ -86,14 +79,7 @@
     "variacaoPrecoMais1pp": -0.95,
     "variacaoPrecoMenos1pp": 0.97
    },
-   "pontosNaSerie": 454,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 14.1605,
-    "taxaCompra": 14.17,
-    "taxaVenda": 14.1533,
-    "pu": 864.980738
-   }
+   "pontosNaSerie": 454
   },
   {
    "slug": "prefixado-2029-01-01",
@@ -117,14 +103,7 @@
     "variacaoPrecoMais1pp": -1.8,
     "variacaoPrecoMenos1pp": 1.85
    },
-   "pontosNaSerie": 1190,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 14.5496,
-    "taxaCompra": 14.5602,
-    "taxaVenda": 14.5411,
-    "pu": 753.929637
-   }
+   "pontosNaSerie": 1190
   },
   {
    "slug": "prefixado-juros-2029-01-01",
@@ -148,14 +127,7 @@
     "variacaoPrecoMais1pp": -1.6,
     "variacaoPrecoMenos1pp": 1.64
    },
-   "pontosNaSerie": 1971,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 14.4507,
-    "taxaCompra": 14.4658,
-    "taxaVenda": 14.4358,
-    "pu": 966.895922
-   }
+   "pontosNaSerie": 1971
   },
   {
    "slug": "prefixado-2031-01-01",
@@ -203,14 +175,7 @@
     "variacaoPrecoMais1pp": -2.8,
     "variacaoPrecoMenos1pp": 2.92
    },
-   "pontosNaSerie": 1694,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 14.7522,
-    "taxaCompra": 14.7585,
-    "taxaVenda": 14.7461,
-    "pu": 906.499249
-   }
+   "pontosNaSerie": 1694
   },
   {
    "slug": "prefixado-2032-01-01",
@@ -234,14 +199,7 @@
     "variacaoPrecoMais1pp": -4.32,
     "variacaoPrecoMenos1pp": 4.56
    },
-   "pontosNaSerie": 454,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 14.862,
-    "taxaCompra": 14.8681,
-    "taxaVenda": 14.8559,
-    "pu": 495.517061
-   }
+   "pontosNaSerie": 454
   },
   {
    "slug": "prefixado-juros-2033-01-01",
@@ -265,14 +223,7 @@
     "variacaoPrecoMais1pp": -3.72,
     "variacaoPrecoMenos1pp": 3.94
    },
-   "pontosNaSerie": 1190,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 14.9147,
-    "taxaCompra": 14.9212,
-    "taxaVenda": 14.9101,
-    "pu": 858.029649
-   }
+   "pontosNaSerie": 1190
   },
   {
    "slug": "prefixado-juros-2035-01-01",
@@ -296,14 +247,7 @@
     "variacaoPrecoMais1pp": -4.42,
     "variacaoPrecoMenos1pp": 4.73
    },
-   "pontosNaSerie": 701,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 14.9456,
-    "taxaCompra": 14.953,
-    "taxaVenda": 14.937,
-    "pu": 824.271897
-   }
+   "pontosNaSerie": 701
   },
   {
    "slug": "prefixado-juros-2037-01-01",
@@ -327,14 +271,7 @@
     "variacaoPrecoMais1pp": -4.93,
     "variacaoPrecoMenos1pp": 5.35
    },
-   "pontosNaSerie": 205,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 14.8865,
-    "taxaCompra": 14.8923,
-    "taxaVenda": 14.8798,
-    "pu": 801.388719
-   }
+   "pontosNaSerie": 205
   }
  ]
 }

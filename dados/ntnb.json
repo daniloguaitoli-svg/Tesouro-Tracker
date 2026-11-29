@@ -1,9 +1,9 @@
 {
- "atualizadoEm": "2026-11-28T18:59:48.107Z",
+ "atualizadoEm": "2026-11-29T01:24:22.046Z",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "fontes": {
   "tesouro": "https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv",
-  "anbima": "https://www.anbima.com.br/informacoes/merc-sec/arqs/ms261126.txt"
+  "anbima": null
  },
  "convencao": "Taxas em % ao ano sobre o IPCA (taxa real). PU em reais. Prazo e duration em anos de DIAS ÚTEIS/252, a convenção do Tesouro e da ANBIMA (até 10/2026 este campo saía em dias corridos/365). variacaoPrecoMais1pp = variação % estimada do preço se a taxa real subir 1 ponto percentual, já com convexidade.",
  "aviso": "Fontes públicas, com defasagem de ao menos um dia útil. Uso informativo — não é recomendação de investimento.",
@@ -54,14 +54,7 @@
     "variacaoPrecoMais1pp": -3.02,
     "variacaoPrecoMenos1pp": 3.15
    },
-   "pontosNaSerie": 1694,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 7.5198,
-    "taxaCompra": 7.5316,
-    "taxaVenda": 7.5053,
-    "pu": 4642.71853
-   }
+   "pontosNaSerie": 1694
   },
   {
    "slug": "ipca-juros-2032-08-15",
@@ -85,14 +78,7 @@
     "variacaoPrecoMais1pp": -4.34,
     "variacaoPrecoMenos1pp": 4.6
    },
-   "pontosNaSerie": 1190,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 7.65,
-    "taxaCompra": 7.66,
-    "taxaVenda": 7.6392,
-    "pu": 4518.077974
-   }
+   "pontosNaSerie": 1190
   },
   {
    "slug": "ipca-2032-08-15",
@@ -140,14 +126,7 @@
     "variacaoPrecoMais1pp": -5.95,
     "variacaoPrecoMenos1pp": 6.45
    },
-   "pontosNaSerie": 1971,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 7.6617,
-    "taxaCompra": 7.6866,
-    "taxaVenda": 7.6521,
-    "pu": 4328.075086
-   }
+   "pontosNaSerie": 1971
   },
   {
    "slug": "ipca-2035-05-15",
@@ -195,14 +174,7 @@
     "variacaoPrecoMais1pp": -6.9,
     "variacaoPrecoMenos1pp": 7.59
    },
-   "pontosNaSerie": 205,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 7.57,
-    "taxaCompra": 7.5914,
-    "taxaVenda": 7.555,
-    "pu": 4282.714317
-   }
+   "pontosNaSerie": 205
   },
   {
    "slug": "ipca-juros-2040-08-15",
@@ -226,14 +198,7 @@
     "variacaoPrecoMais1pp": -8.04,
     "variacaoPrecoMenos1pp": 9.06
    },
-   "pontosNaSerie": 1694,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 7.4699,
-    "taxaCompra": 7.484,
-    "taxaVenda": 7.4506,
-    "pu": 4292.378154
-   }
+   "pontosNaSerie": 1694
   },
   {
    "slug": "ipca-2040-08-15",
@@ -281,14 +246,7 @@
     "variacaoPrecoMais1pp": -9.5,
     "variacaoPrecoMenos1pp": 11.03
    },
-   "pontosNaSerie": 1971,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 7.46,
-    "taxaCompra": 7.4753,
-    "taxaVenda": 7.4469,
-    "pu": 4130.592523
-   }
+   "pontosNaSerie": 1971
   },
   {
    "slug": "ipca-2045-05-15",
@@ -336,14 +294,7 @@
     "variacaoPrecoMais1pp": -10.31,
     "variacaoPrecoMenos1pp": 12.31
    },
-   "pontosNaSerie": 1971,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 7.4642,
-    "taxaCompra": 7.4846,
-    "taxaVenda": 7.45,
-    "pu": 4123.041157
-   }
+   "pontosNaSerie": 1971
   },
   {
    "slug": "ipca-2050-08-15",
@@ -391,14 +342,7 @@
     "variacaoPrecoMais1pp": -11.06,
     "variacaoPrecoMenos1pp": 13.49
    },
-   "pontosNaSerie": 1694,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 7.4454,
-    "taxaCompra": 7.4637,
-    "taxaVenda": 7.4271,
-    "pu": 4015.171324
-   }
+   "pontosNaSerie": 1694
   },
   {
    "slug": "ipca-juros-2060-08-15",
@@ -422,14 +366,7 @@
     "variacaoPrecoMais1pp": -11.28,
     "variacaoPrecoMenos1pp": 14.04
    },
-   "pontosNaSerie": 454,
-   "secundario": {
-    "fonte": "ANBIMA — mercado secundário",
-    "taxaIndicativa": 7.4451,
-    "taxaCompra": 7.4696,
-    "taxaVenda": 7.423,
-    "pu": 4047.885946
-   }
+   "pontosNaSerie": 454
   }
  ]
 }

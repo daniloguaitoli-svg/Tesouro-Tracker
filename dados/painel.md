@@ -1,6 +1,6 @@
 # Painel — Tesouro Tracker
 
-Retrato gerado automaticamente em 2026-11-28T18:59:48.107Z.
+Retrato gerado automaticamente em 2026-11-29T01:24:22.046Z.
 
 ## Acompanhados de perto
 
@@ -20,7 +20,7 @@ Retrato gerado automaticamente em 2026-11-28T18:59:48.107Z.
 | EUR/BRL | 6.0646 | -2.22% | -6.23% | 27/11/2026 |
 | USD/BRL | 5.543 | 3.63% | -5.87% | 27/11/2026 |
 | CDI | 13.65% a.a. | — | — | 26/11/2026 |
-| Selic (meta) | 13.75% a.a. | — | — | 28/11/2026 |
+| Selic (meta) | 13.75% a.a. | — | — | 29/11/2026 |
 
 ## Ressalvas
 
