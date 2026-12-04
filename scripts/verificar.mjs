@@ -354,6 +354,71 @@ console.log("\ncurvas de futuros da B3 (DI1 e cupom cambial)");
   const cadTorto = cadastro.replace("DI1F27;DI1;DI1;FINANCIAL;;;2027-01-04", "DI1F27;DI1;DI1;FINANCIAL;;;2027-07-01");
   conferir(b3.extrairContratos(negocios, cadTorto).incoerentes.length === 1, "junção torta entre os dois arquivos é detectada");
 
+  // CADASTRO DE OUTRO DIA. Desde 13/11/2026 a B3 não publica o cadastro, e o
+  // provider usa o mais recente que ela serve. Contrato listado depois dele
+  // chega com taxa e sem vencimento: fica fora (sem prazo não há ponto), mas
+  // é DECLARADO em semVencimento — senão a curva perde o vértice calada. O
+  // DOL sem vencimento não entra no aviso: ele não vira curva.
+  {
+    const negNovo = negocios + "\n2026-10-23;DI1F37;;FINANCIAL;;;;;;30.000,00;13,000;;5;;\n2026-10-23;DOLZ26;;FINANCIAL;;;;;;;5,000;;5;;";
+    const r = b3.extrairContratos(negNovo, cadastro);
+    conferir(r.contratos.length === 7, "contrato sem vencimento no cadastro fica fora da curva");
+    conferir(r.semVencimento.length === 1 && r.semVencimento[0] === "DI1F37", `contrato com taxa e sem vencimento é declarado (${r.semVencimento.join(",")}), o DOL não`);
+    conferir(b3.extrairContratos(negocios, cadastro).semVencimento.length === 0, "com o cadastro completo, ninguém sem vencimento");
+  }
+
+  // O RECUO DO CADASTRO, sem rede: um baixador de mentira que só serve até
+  // 12/11, como a B3 desde 13/11/2026. Três regras: só o 400 ("não
+  // publicado") faz recuar; outro erro sobe na hora (recuar por cima de queda
+  // de rede trocaria "B3 fora" por "cadastro velho"); e o recuo tem teto.
+  {
+    const pedidas = [];
+    const soAte12 = async (_nome, data) => {
+      pedidas.push(data);
+      if (data > "2026-11-12") {
+        const e = new Error("HTTP 400 ao pedir o token");
+        e.status = 400;
+        throw e;
+      }
+      return `cadastro de ${data}`;
+    };
+    const c = await b3.cadastroMaisRecente("2026-12-03", { baixarArquivo: soAte12 });
+    conferir(c.data === "2026-11-12" && c.texto === "cadastro de 2026-11-12", `cadastro recua até o último publicado (${c.data})`);
+    // De 13/11 a 03/12 são 14 dias úteis (fins de semana e o 20/11, feriado
+    // nacional, fora): 15 pedidos, 14 recusados e o de 12/11.
+    conferir(c.recuo === 14 && pedidas.length === 15, `recuo contado em dias úteis (${c.recuo}, ${pedidas.length} pedidos)`);
+    conferir(!pedidas.includes("2026-11-15") && !pedidas.includes("2026-11-20"), "o recuo não pede fim de semana nem feriado");
+
+    let chamadas = 0;
+    let subiu = null;
+    try {
+      await b3.cadastroMaisRecente("2026-12-03", {
+        baixarArquivo: async () => {
+          chamadas++;
+          throw new Error("fetch failed");
+        },
+      });
+    } catch (e) {
+      subiu = e.message;
+    }
+    conferir(subiu === "fetch failed" && chamadas === 1, "erro que não é 400 sobe sem recuar");
+
+    let teto = null;
+    try {
+      await b3.cadastroMaisRecente("2026-12-03", {
+        recuoMax: 3,
+        baixarArquivo: async () => {
+          const e = new Error("HTTP 400 ao pedir o token");
+          e.status = 400;
+          throw e;
+        },
+      });
+    } catch (e) {
+      teto = e.message;
+    }
+    conferir(/nenhum publicado nos 3 dias úteis/.test(teto || ""), "sem cadastro nenhum dentro do teto, falha dizendo quanto procurou");
+  }
+
   // Cabeçalho ausente tem de ESTOURAR com o que recebeu, não devolver vazio.
   let gritou = false;
   try {

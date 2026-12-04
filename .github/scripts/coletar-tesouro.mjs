@@ -109,6 +109,23 @@ try {
   if (leitura.incoerentes.length) {
     console.warn(`B3 ATENÇÃO: ${leitura.incoerentes.length} contratos com letra do mês fora do vencimento: ${leitura.incoerentes.slice(0, 5).join(", ")}`);
   }
+  // O CADASTRO PODE SER DE OUTRO DIA. Desde 13/11/2026 a B3 não publica o
+  // InstrumentsConsolidatedFile, e o provider usa o mais recente que ela
+  // ainda serve (ver cadastroMaisRecente em providers/b3.js). O vencimento é
+  // cláusula do contrato, então isso é certo para o que já existia — e o log
+  // diz de quando é, para ninguém tomar por cadastro do dia.
+  if (leitura.cadastro && leitura.cadastro.data !== leitura.data) {
+    console.log(`B3: vencimentos do cadastro de ${leitura.cadastro.data} (${leitura.cadastro.recuo} dia(s) útil(eis) antes; a B3 não publica cadastro mais novo)`);
+  }
+  // O que esse cadastro velho NÃO cobre: contrato listado depois dele. Fica
+  // fora da curva — sem vencimento não há ponto, e a data não se deduz da
+  // letra —, mas não some calado.
+  if (leitura.semVencimento?.length) {
+    console.warn(
+      `B3 ATENÇÃO: ${leitura.semVencimento.length} contrato(s) com taxa e sem vencimento no cadastro de ${leitura.cadastro?.data ?? "?"}, ` +
+        `fora da curva: ${leitura.semVencimento.slice(0, 10).join(", ")}`
+    );
+  }
   if (pior == null || comparados < 2) {
     console.warn("B3 ATENÇÃO: não deu para conferir o bootstrap — nada gravado em futuros.json");
   } else {

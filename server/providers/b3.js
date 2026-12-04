@@ -66,6 +66,7 @@ export const NOCIONAL = 100000;
 const MES_DA_LETRA = { F: 1, G: 2, H: 3, J: 4, K: 5, M: 6, N: 7, Q: 8, U: 9, V: 10, X: 11, Z: 12 };
 
 const ARQ_NEGOCIOS = "TradeInformationConsolidatedFile";
+const ATIVOS_DE_CURVA = new Set(["DI1", "DDI", "FRC", "DAP"]);
 const ARQ_CADASTRO = "InstrumentsConsolidatedFile";
 
 // ---------- leitura dos arquivos ----------
@@ -152,6 +153,15 @@ export function extrairContratos(textoNegocios, textoCadastro, ativos = ["DI1", 
   // Contrato sem vencimento não entra: sem prazo não há ponto de curva, e
   // adivinhar a data pela letra seria inventar o eixo x.
   const contratos = [...porTicker.values()].filter((c) => c.vencimento);
+  // Mas ele não some CALADO. Com o cadastro de um dia anterior (ver
+  // cadastroMaisRecente), um contrato listado depois dele chega com taxa e sem
+  // vencimento — e a curva perderia o vértice sem ninguém saber. A lista volta
+  // para o coletor gritar.
+  // Só os ativos que viram curva: o DOL é lido mas não desenhado, e um aviso
+  // sobre ele seria ruído.
+  const semVencimento = [...porTicker.values()]
+    .filter((c) => !c.vencimento && c.taxa != null && ATIVOS_DE_CURVA.has(c.ativo))
+    .map((c) => c.ticker);
 
   // A conferência do casamento entre os dois arquivos. Barata, e o defeito que
   // ela pega — junção trocada — é invisível no gráfico.
@@ -160,7 +170,7 @@ export function extrairContratos(textoNegocios, textoCadastro, ativos = ["DI1", 
     return MES_DA_LETRA[c.letra] !== mes;
   });
 
-  return { dataRef, contratos, incoerentes };
+  return { dataRef, contratos, incoerentes, semVencimento };
 }
 
 // ---------- as curvas ----------
@@ -385,7 +395,11 @@ async function baixar(nomeArquivo, dataISO, limiteMs) {
     headers: { Accept: "application/json", "User-Agent": "tesouro-tracker" },
     signal: AbortSignal.timeout(limiteMs),
   });
-  if (!r1.ok) throw new Error(`${nomeArquivo}: HTTP ${r1.status} ao pedir o token`);
+  if (!r1.ok) {
+    const e = new Error(`${nomeArquivo}: HTTP ${r1.status} ao pedir o token`);
+    e.status = r1.status;
+    throw e;
+  }
   const { token } = await r1.json();
   if (!token) throw new Error(`${nomeArquivo}: resposta sem token`);
 
@@ -405,20 +419,71 @@ export function ultimoDiaUtilISO(hoje = new Date()) {
   return d.toISOString().slice(0, 10);
 }
 
+// O CADASTRO MAIS RECENTE QUE A B3 AINDA SERVE — e por que não o do dia.
+//
+// Desde o pregão de 13/11/2026 a B3 NÃO PUBLICA o InstrumentsConsolidatedFile.
+// Medido no runner em 04/12/2026 (scripts/sonda-b3-cadastro.mjs, rodada 8),
+// pelo catálogo do próprio UP2DATA (subcanal Web › Consolidated): cinco
+// arquivos por dia até 12/11, quatro a partir de 13/11 — o cadastro saiu e
+// nenhum nome novo entrou no lugar. A tabela InstrumentsConsolidated da API de
+// tabelas também está vazia (pageCount 0) para 03/12 e cheia para 12/11. O
+// HTTP 400 no pedido do token é como o UP2DATA responde a "esse arquivo não
+// existe nessa data"; o pedido em si não mudou (o site da B3 monta o mesmo).
+//
+// O VENCIMENTO É CLÁUSULA DO CONTRATO, não dado do dia: o DI1F27 vence em
+// 2027-01-04 no cadastro de 12/11 e em qualquer outro. Então o cadastro de um
+// dia anterior responde certo para todo contrato que já existia nele. Medido
+// em 03/12: dos 42 DI1, 42 DDI, 41 FRC e 20 DAP com taxa no arquivo de
+// negócios, TODOS têm vencimento no cadastro de 12/11.
+//
+// O que ele NÃO cobre é contrato listado depois. Esse chega sem vencimento,
+// fica fora da curva (a regra de sempre) e vai em `semVencimento` para o
+// coletor avisar — nunca com data deduzida da letra.
+//
+// Por que não o DerivativesOpenPositionFile, que segue saindo todo dia: ele
+// traz só XprtnCd ("F27"), não XprtnDt. Tirar a data do código é o palpite
+// que este arquivo proíbe.
+//
+// POR QUE ANDAR PARA TRÁS E NÃO FIXAR 12/11 NO CÓDIGO: se a B3 voltar a
+// publicar, o primeiro pedido (o do próprio dia) já acerta e tudo volta ao
+// normal sem mexer aqui. Só um 400 faz recuar — qualquer outro erro é falha de
+// verdade e sobe, porque recuar por cima de uma queda de rede trocaria
+// "B3 fora" por "cadastro velho" sem motivo. O pedido recusado custa pouco (é
+// o passo do token, sem download).
+export const RECUO_MAX_CADASTRO = 130; // dias úteis, ~6 meses
+
+export async function cadastroMaisRecente(dataISO, { limiteMs = 60000, recuoMax = RECUO_MAX_CADASTRO, baixarArquivo = baixar } = {}) {
+  let data = dataISO;
+  for (let i = 0; i <= recuoMax; i++) {
+    try {
+      const texto = await baixarArquivo(ARQ_CADASTRO, data, limiteMs);
+      return { texto, data, recuo: i };
+    } catch (e) {
+      if (e.status !== 400) throw e;
+      data = ultimoDiaUtilISO(new Date(Date.parse(data)));
+    }
+  }
+  throw new Error(`${ARQ_CADASTRO}: nenhum publicado nos ${recuoMax} dias úteis até ${dataISO}`);
+}
+
 // A leitura completa, para o coletor. Tenta a data pedida e, não achando,
 // recua um dia útil: feriado que o calendário nacional não cobre (greve,
 // fechamento local) deixaria o job vermelho por nada.
+//
+// Os dois arquivos NÃO andam mais juntos. O de negócios é do dia (ou do recuo
+// acima); o cadastro é o mais recente que a B3 serve até essa data, e a data
+// dele volta em `cadastro` para o coletor dizer de quando é.
 export async function lerFuturos({ dataISO = ultimoDiaUtilISO(), tentativas = 2, limiteMs = 60000 } = {}) {
   let data = dataISO;
   let ultimoErro = null;
 
   for (let i = 0; i < tentativas; i++) {
     try {
-      const [negocios, cadastro] = await Promise.all([
+      const [negocios, cad] = await Promise.all([
         baixar(ARQ_NEGOCIOS, data, limiteMs),
-        baixar(ARQ_CADASTRO, data, limiteMs),
+        cadastroMaisRecente(data, { limiteMs }),
       ]);
-      const { dataRef, contratos, incoerentes } = extrairContratos(negocios, cadastro);
+      const { dataRef, contratos, incoerentes, semVencimento } = extrairContratos(negocios, cad.texto);
       if (!contratos.length) throw new Error(`arquivo de ${data} chegou sem nenhum contrato DI1/DDI/FRC/DOL/DAP`);
 
       const ref = dataRef || data;
@@ -430,6 +495,8 @@ export async function lerFuturos({ dataISO = ultimoDiaUtilISO(), tentativas = 2,
         bootstrap: erroDoBootstrap(contratos, ref),
         face: erroDaFace(curvaDAP(contratos, ref)),
         incoerentes: incoerentes.map((c) => c.ticker),
+        cadastro: { data: cad.data, recuo: cad.recuo },
+        semVencimento,
         fonte: "B3 (UP2DATA, arquivo público)",
       };
     } catch (e) {
