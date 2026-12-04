@@ -291,4 +291,52 @@ for (const [nome, datas] of [
   }
 }
 
+// ---------- 8. rodada 8c: a API de tabelas tem o cadastro do dia? ----------
+// A 8b mostrou que o download do cadastro não serve data >= 13/11 em formato
+// nenhum (DD/MM só "funcionou" lendo 03/12 como 12 de março). A seção 6 viu
+// que /tabelas/table/InstrumentsConsolidated/<data>/1 responde 200 para o
+// dia recente. Pergunta: com LINHAS daquele dia? E como o site monta os
+// endereços de tabela e de download — lido do JavaScript dele.
+console.log("\n=== 8. API de tabelas: o que vem dentro ===");
+for (const s of ["src/config.js", "tabelas/config.js"]) {
+  try {
+    const { status, corpo } = await texto(`${SITE}/${s}`);
+    console.log(`  ${s} → ${status}: ${curto(corpo, 800)}`);
+  } catch (e) {
+    console.log(`  ${s} → ERRO ${e.message}`);
+  }
+}
+try {
+  const { corpo: html } = await texto(`${SITE}/tabelas/`);
+  for (const mm of html.matchAll(/<script[^>]+src="([^"]+chunk\.js)"/g)) {
+    const url = new URL(mm[1], `${SITE}/tabelas/`).href;
+    const { corpo } = await texto(url);
+    const achados = new Set();
+    for (const m2 of corpo.matchAll(/(table\/|download|requestname|fileName|\/api\/|token)/gi)) {
+      const i = m2.index;
+      achados.add(curto(corpo.slice(Math.max(0, i - 120), i + 160), 280));
+      if (achados.size >= 8) break;
+    }
+    console.log(`  ${url.split("/").pop()}: ${achados.size} trecho(s)`);
+    for (const a of achados) console.log(`      … ${a}`);
+  }
+} catch (e) {
+  console.log(`  leitura dos chunks falhou: ${e.message}`);
+}
+for (const data of [RECENTE, CONTROLE]) {
+  const url = `${SITE}/tabelas/table/InstrumentsConsolidated/${data}/1`;
+  try {
+    const { status, corpo } = await texto(url);
+    const j = JSON.parse(corpo);
+    const chaves = Object.keys(j);
+    const valores = Array.isArray(j.values) ? j.values : null;
+    console.log(`  ${data} → ${status} · chaves: ${chaves.join(", ")}`);
+    for (const k of chaves) if (k !== "columns" && k !== "values") console.log(`      ${k}: ${curto(JSON.stringify(j[k]), 200)}`);
+    console.log(`      colunas: ${(j.columns || []).map((c) => c.name).join(";")}`);
+    console.log(`      linhas nesta página: ${valores ? valores.length : "?"} · primeira: ${valores?.[0] ? curto(JSON.stringify(valores[0]), 300) : "(nenhuma)"}`);
+  } catch (e) {
+    console.log(`  ${data} → ERRO ${e.message}`);
+  }
+}
+
 console.log("\nfim da sonda.");
