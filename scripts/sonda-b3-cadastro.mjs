@@ -255,4 +255,40 @@ for (const url of [
   }
 }
 
+// ---------- 7. rodada 8b: DD/MM/AAAA devolve o dia CERTO? ----------
+// A rodada 8 achou que o cadastro aceita date=DD/MM/AAAA (03/12/2026 → 200)
+// e recusa AAAA-MM-DD desde 13/11. Mas o servidor é ASP.NET, e na cultura
+// invariante "03/12/2026" é 12 DE MARÇO: um 200 pode ser o arquivo de outro
+// dia. Só o RptDt DENTRO do arquivo responde. Por isso datas com dia > 12,
+// que não têm leitura americana, e as duas ordens lado a lado.
+console.log("\n=== 7. qual dia vem em cada formato (RptDt de dentro do arquivo) ===");
+const dmY = (iso) => iso.split("-").reverse().join("/");
+const mdY = (iso) => {
+  const [y, mo, da] = iso.split("-");
+  return `${mo}/${da}/${y}`;
+};
+const ANTERIOR = "2026-11-27"; // sexta, dia > 12: não tem leitura MM/DD
+for (const [nome, datas] of [
+  [CADASTRO, [RECENTE, ANTERIOR, CONTROLE]],
+  [NEGOCIOS, [ANTERIOR]],
+]) {
+  for (const data of datas) {
+    for (const [rot, fmt] of [["DD/MM/AAAA", dmY], ["MM/DD/AAAA", mdY]]) {
+      const param = fmt(data);
+      const t = await pedirToken(nome, param);
+      relatarToken(`${nome} ${data} como ${rot} (${param})`, t);
+      if (!t.token) continue;
+      const arq = await baixarToken(t.token);
+      const iR = arq.colunas ? arq.colunas.indexOf("RptDt") : -1;
+      const datasDentro = new Set();
+      if (iR >= 0) for (const l of arq.linhas.slice(arq.iCab + 1, arq.iCab + 2000)) if (l) datasDentro.add(l.split(";")[iR]);
+      console.log(`      passo 2 → ${arq.status} · ${arq.bytes} bytes · ${arq.primeiras?.[0] ?? ""} · RptDt dentro: ${[...datasDentro].join(", ") || "?"} · ${datasDentro.has(data) ? "DIA CERTO" : "DIA ERRADO"}`);
+      if (nome === CADASTRO) {
+        const v = contarVencimentos(arq);
+        if (v) console.log(`      vencimentos: ${JSON.stringify(v.conta)} · ${Object.values(v.exemplo).join(" ")}`);
+      }
+    }
+  }
+}
+
 console.log("\nfim da sonda.");
