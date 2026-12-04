@@ -481,4 +481,52 @@ for (const id of [...idsCanais].slice(0, 30)) {
   }
 }
 
+// ---------- 13. rodada 8h: status por data e publicações do canal ----------
+// O código do site (rodada 8g) expõe: channels?page=&size= (listagem),
+// channels/<c>/subchannels/<s>/publications?from=&to=, status?dt=<data> e
+// download/request?fileId=&subChannelId= (download por id, não por nome).
+console.log("\n=== 13. status por data e publicações ===");
+const LANG = "lang=pt-BR";
+for (const dt of [CONTROLE, PRIMEIRA, RECENTE]) {
+  try {
+    const { status, j, t } = await json(`${SITE}/api/status?${LANG}&dt=${dt}`);
+    const achados = j ? achar(j) : [];
+    console.log(`  status ${dt} → ${status} · ${t.length} chars · ${achados.length} achado(s)${achados.length ? "" : " · " + curto(t, 500)}`);
+    for (const a of achados.slice(0, 6)) console.log(`      ACHADO ${a}`);
+  } catch (e) {
+    console.log(`  status ${dt} → ERRO ${e.message}`);
+  }
+}
+const subcanais = []; // [canal, subcanal, rótulo]
+for (let page = 1; page <= 5; page++) {
+  try {
+    const { status, j, t } = await json(`${SITE}/api/channels?page=${page}&size=50&${LANG}`);
+    if (page === 1) console.log(`  channels p1 → ${status} · ${curto(t, 700)}`);
+    if (!j) break;
+    const lista = Array.isArray(j) ? j : j.channels || j.items || j.data || j.content || [];
+    if (!lista.length) break;
+    for (const c of lista) {
+      const cid = c.id ?? c.channelId ?? c.name;
+      for (const sc of c.subChannels || c.subchannels || []) {
+        const rot = `${c.name ?? c.title ?? cid} › ${sc.name ?? sc.title ?? sc.id}`;
+        if (/Instrument|Cadastr|Listad|Derivativ/i.test(JSON.stringify(sc) + rot)) subcanais.push([cid, sc.id ?? sc.subChannelId, rot, curto(JSON.stringify(sc), 300)]);
+      }
+      if (!(c.subChannels || c.subchannels) && /Instrument|Cadastr/i.test(JSON.stringify(c))) console.log(`      canal sem subcanais na listagem: ${curto(JSON.stringify(c), 300)}`);
+    }
+  } catch (e) {
+    console.log(`  channels p${page} → ERRO ${e.message}`);
+    break;
+  }
+}
+console.log(`  ${subcanais.length} subcanal(is) candidato(s)`);
+for (const [c, sc, rot, cru] of subcanais.slice(0, 10)) {
+  console.log(`  ${rot} (${c} / ${sc}) · ${cru}`);
+  try {
+    const { status, t } = await json(`${SITE}/api/channels/${c}/subchannels/${sc}/publications?from=2026-11-10&to=${RECENTE}&${LANG}`);
+    console.log(`      publicações 10/11…${RECENTE} → ${status} · ${curto(t, 1500)}`);
+  } catch (e) {
+    console.log(`      publicações → ERRO ${e.message}`);
+  }
+}
+
 console.log("\nfim da sonda.");
