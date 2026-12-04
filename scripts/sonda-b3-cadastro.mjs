@@ -419,4 +419,66 @@ try {
 }
 for (const c of chamadas) console.log(`  … ${c}`);
 
+// ---------- 12. rodada 8g: o catálogo por canais (api/channels) ----------
+// A 8f achou no código do site: baseURL = config.serverUrl (…/api/) e
+// Channel.Get(name) → GET channels/<name>?lang=…, mais um GetSubcanal. É a
+// listagem que a página usa. Mostra o bloco inteiro e percorre a árvore atrás
+// de qualquer arquivo de instrumentos / cadastro.
+console.log("\n=== 12. catálogo por canais ===");
+let blocoCanal = "";
+try {
+  const { corpo } = await texto(`${SITE}/src/Globals.js`);
+  const i = corpo.indexOf("var Channel = {");
+  blocoCanal = i >= 0 ? corpo.slice(i, i + 2500) : "";
+  console.log(`  bloco Channel: ${curto(blocoCanal, 2500) || "(não achado)"}`);
+} catch (e) {
+  console.log(`  Globals.js → ERRO ${e.message}`);
+}
+async function json(url) {
+  const r = await fetch(url, { headers: { Accept: "application/json", ...UA }, signal: AbortSignal.timeout(LIMITE_MS) });
+  const t = await r.text();
+  let j = null;
+  try {
+    j = JSON.parse(t);
+  } catch {}
+  return { status: r.status, j, t };
+}
+// Procura em qualquer JSON os objetos que mencionam instrumento/cadastro.
+function achar(j, rota = "", saida = []) {
+  if (j && typeof j === "object") {
+    const plano = JSON.stringify(j);
+    if (!Array.isArray(j) && /Instrument|Cadastro|InstrumentsConsolidated/i.test(Object.values(j).filter((v) => typeof v !== "object").join(" "))) {
+      saida.push(`${rota}: ${curto(plano, 400)}`);
+    }
+    for (const [k, v] of Object.entries(j)) achar(v, `${rota}/${k}`, saida);
+  }
+  return saida;
+}
+const raiz = [`${SITE}/api/channels`, `${SITE}/api/channels?lang=pt-BR`, `${SITE}/api/channels/?lang=pt-BR`];
+const idsCanais = new Set();
+for (const url of raiz) {
+  try {
+    const { status, j, t } = await json(url);
+    console.log(`  ${url} → ${status} · ${curto(t, 600)}`);
+    if (j) {
+      for (const a of achar(j)) console.log(`      ACHADO ${a}`);
+      const lista = Array.isArray(j) ? j : j.channels || j.items || [];
+      for (const c of lista) if (c && (c.id || c.name)) idsCanais.add(c.id || c.name);
+    }
+  } catch (e) {
+    console.log(`  ${url} → ERRO ${e.message}`);
+  }
+}
+console.log(`  ${idsCanais.size} canal(is): ${[...idsCanais].slice(0, 30).join(", ")}`);
+for (const id of [...idsCanais].slice(0, 30)) {
+  try {
+    const { status, j, t } = await json(`${SITE}/api/channels/${encodeURIComponent(id)}?lang=pt-BR`);
+    const achados = j ? achar(j) : [];
+    console.log(`  canal ${id} → ${status} · ${t.length} chars · ${achados.length} achado(s)${achados.length ? "" : " · " + curto(t, 200)}`);
+    for (const a of achados.slice(0, 8)) console.log(`      ACHADO ${a}`);
+  } catch (e) {
+    console.log(`  canal ${id} → ERRO ${e.message}`);
+  }
+}
+
 console.log("\nfim da sonda.");
