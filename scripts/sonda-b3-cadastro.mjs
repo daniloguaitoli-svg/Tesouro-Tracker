@@ -1,0 +1,258 @@
+// scripts/sonda-b3-cadastro.mjs — por que o cadastro da B3 passou a dar HTTP 400.
+//
+// POR QUE EXISTE: desde a coleta de 13/11/2026 todo pedido de token do
+// InstrumentsConsolidatedFile volta HTTP 400, e dados/futuros.json parou em
+// 12/11. O que os logs do coletor JÁ mostram, para não ser medido de novo:
+//
+//   14 a 16/11  pediu 13/11, falhou, recuou um dia útil e LEU 12/11 normal
+//   17/11 →     pediu 16/11 e recuou para 13/11: as duas falham
+//
+// Ou seja: 12/11 ainda era servido no dia 16, e TODA data a partir de 13/11 é
+// recusada. Não parece janela de retenção; parece mudança na B3. O 400 no
+// passo do token já foi como a B3 respondeu a nome de arquivo que não existe
+// (os sete nomes de posição em aberto da rodada 5), então a primeira hipótese
+// é o arquivo ter mudado de nome; a segunda, formato de data ou parâmetro.
+//
+// O log do coletor também NÃO responde se o arquivo de negócios ainda sai:
+// os dois downloads correm em Promise.all, e só a primeira recusa aparece.
+//
+// O que esta sonda faz, em ordem:
+//   1. os dois arquivos em três datas — 12/11 (CONTROLE: a última que
+//      funcionou), 13/11 (a primeira recusada) e o último dia útil — com o
+//      CORPO da resposta de erro, que o coletor joga fora;
+//   2. o cadastro em outros formatos de data, no último dia útil;
+//   3. o cabeçalho completo do arquivo de negócios: se o vencimento (XprtnDt)
+//      tiver migrado para ele, o cadastro deixa de ser necessário;
+//   4. os nomes de arquivo que o PRÓPRIO site da B3 conhece, lidos do
+//      JavaScript da página — em vez de adivinhar nome;
+//   5. cada nome candidato encontrado, pedido de verdade, com o cabeçalho.
+//
+// RODA NO RUNNER: arquivos.b3.com.br recusa conexão do ambiente de
+// desenvolvimento (medido de novo em 04/12/2026: código 000).
+//
+// NÃO GRAVA NADA e não faz commit. É reconhecimento.
+import { ehDiaUtil } from "../server/feriados.js";
+
+const MS_DIA = 86400000;
+const SITE = "https://arquivos.b3.com.br";
+const BASE = `${SITE}/api/download`;
+const LIMITE_MS = 60000;
+const UA = { "User-Agent": "tesouro-tracker (sonda de reconhecimento)" };
+
+const NEGOCIOS = "TradeInformationConsolidatedFile";
+const CADASTRO = "InstrumentsConsolidatedFile";
+
+function ultimoDiaUtil() {
+  let d = new Date(Date.now() - MS_DIA);
+  while (!ehDiaUtil(d)) d = new Date(d.getTime() - MS_DIA);
+  return d.toISOString().slice(0, 10);
+}
+
+const CONTROLE = "2026-11-12";
+const PRIMEIRA = "2026-11-13";
+const RECENTE = ultimoDiaUtil();
+
+const curto = (s, n = 500) => String(s).replace(/\s+/g, " ").slice(0, n);
+
+// Passo 1 cru: devolve status, tipo e corpo, sem interpretar. É o corpo que
+// diz se o 400 é "arquivo não existe", "data inválida" ou outra coisa.
+async function pedirToken(nome, dataParam, extra = "&recaptchaToken=") {
+  const url = `${BASE}/requestname?fileName=${encodeURIComponent(nome)}&date=${encodeURIComponent(dataParam)}${extra}`;
+  try {
+    const r = await fetch(url, { headers: { Accept: "application/json", ...UA }, signal: AbortSignal.timeout(LIMITE_MS) });
+    const corpo = await r.text();
+    let token = null;
+    try {
+      token = JSON.parse(corpo)?.token ?? null;
+    } catch {}
+    return { status: r.status, tipo: r.headers.get("content-type"), corpo, token };
+  } catch (e) {
+    return { status: "ERRO", tipo: null, corpo: e.message, token: null };
+  }
+}
+
+// Passo 2: baixa e mostra o começo, o tamanho e o cabeçalho (achado por RptDt,
+// como no provider — o arquivo abre com "Status do Arquivo").
+async function baixarToken(token) {
+  try {
+    const r = await fetch(`${BASE}/?token=${encodeURIComponent(token)}`, { headers: UA, signal: AbortSignal.timeout(LIMITE_MS) });
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    const texto = new TextDecoder("latin1").decode(bytes);
+    const linhas = texto.split(/\r?\n/);
+    const iCab = linhas.findIndex((l) => /(^|;)RptDt(;|$)/.test(l));
+    return {
+      status: r.status,
+      tipo: r.headers.get("content-type"),
+      bytes: bytes.length,
+      inicioHex: [...bytes.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join(" "),
+      primeiras: linhas.slice(0, 2).map((l) => curto(l, 200)),
+      colunas: iCab >= 0 ? linhas[iCab].split(";").map((c) => c.trim()) : null,
+      linhas,
+      iCab,
+    };
+  } catch (e) {
+    return { status: "ERRO", corpo: e.message };
+  }
+}
+
+function relatarToken(rot, t) {
+  console.log(`  ${rot}: passo 1 → ${t.status} (${t.tipo ?? "-"})${t.token ? " · token OK" : ""}`);
+  if (!t.token) console.log(`      corpo: ${curto(t.corpo) || "(vazio)"}`);
+}
+
+function relatarArquivo(a) {
+  if (a.status === "ERRO") return console.log(`      passo 2 → ERRO ${a.corpo}`);
+  console.log(`      passo 2 → ${a.status} (${a.tipo ?? "-"}) · ${a.bytes} bytes · início ${a.inicioHex}`);
+  for (const l of a.primeiras) console.log(`      | ${l}`);
+  if (a.colunas) {
+    const tem = (c) => (a.colunas.includes(c) ? "sim" : "NÃO");
+    console.log(`      ${a.colunas.length} colunas · TckrSymb ${tem("TckrSymb")} · XprtnDt ${tem("XprtnDt")} · AdjstdQtTax ${tem("AdjstdQtTax")}`);
+  } else {
+    console.log("      sem linha de cabeçalho com RptDt");
+  }
+}
+
+// Conta contratos de juros com vencimento preenchido, para saber se um
+// candidato serve de cadastro de verdade e não só tem a coluna certa.
+function contarVencimentos(a) {
+  if (!a.colunas) return null;
+  const iT = a.colunas.indexOf("TckrSymb");
+  const iV = a.colunas.indexOf("XprtnDt");
+  if (iT < 0 || iV < 0) return null;
+  const conta = {};
+  const exemplo = {};
+  for (const l of a.linhas.slice(a.iCab + 1)) {
+    const c = l.split(";");
+    const m = (c[iT] || "").match(/^(DI1|DDI|FRC|DAP)[FGHJKMNQUVXZ]\d{2}$/);
+    if (!m || !c[iV]) continue;
+    conta[m[1]] = (conta[m[1]] || 0) + 1;
+    exemplo[m[1]] = exemplo[m[1]] || `${c[iT]}=${c[iV]}`;
+  }
+  return { conta, exemplo };
+}
+
+console.log(`sonda B3 — cadastro em HTTP 400 · controle ${CONTROLE}, primeira recusa ${PRIMEIRA}, recente ${RECENTE}\n`);
+
+// ---------- 1. os dois arquivos, três datas ----------
+console.log("=== 1. os dois arquivos em três datas ===");
+let negociosRecente = null;
+for (const data of [CONTROLE, PRIMEIRA, RECENTE]) {
+  for (const nome of [NEGOCIOS, CADASTRO]) {
+    const t = await pedirToken(nome, data);
+    relatarToken(`${data} ${nome}`, t);
+    if (!t.token) continue;
+    // Baixar o cadastro de 19 MB três vezes não ensina nada novo: o que
+    // importa no controle é se o passo 1 ainda responde. Baixa-se o de
+    // negócios do dia recente (pergunta 3) e o cadastro só onde ele vier.
+    if (nome === NEGOCIOS && data !== RECENTE) continue;
+    const a = await baixarToken(t.token);
+    relatarArquivo(a);
+    if (nome === NEGOCIOS && data === RECENTE) negociosRecente = a;
+    if (nome === CADASTRO) {
+      const v = contarVencimentos(a);
+      if (v) console.log(`      vencimentos: ${JSON.stringify(v.conta)} · ${Object.values(v.exemplo).join(" ")}`);
+    }
+  }
+}
+
+// ---------- 2. formatos de data ----------
+console.log("\n=== 2. o cadastro em outros formatos de data (recente) ===");
+const [a, m, d] = RECENTE.split("-");
+for (const [rot, dataParam, extra] of [
+  ["AAAA-MM-DD sem recaptchaToken", RECENTE, ""],
+  ["AAAAMMDD", `${a}${m}${d}`, "&recaptchaToken="],
+  ["DD/MM/AAAA", `${d}/${m}/${a}`, "&recaptchaToken="],
+  ["AAAA-MM-DDT00:00:00", `${RECENTE}T00:00:00`, "&recaptchaToken="],
+]) {
+  relatarToken(rot, await pedirToken(CADASTRO, dataParam, extra));
+}
+
+// ---------- 3. o vencimento migrou para o arquivo de negócios? ----------
+console.log("\n=== 3. cabeçalho completo do arquivo de negócios (recente) ===");
+if (negociosRecente?.colunas) {
+  console.log(`  ${negociosRecente.colunas.join(";")}`);
+  const datas = negociosRecente.colunas.filter((c) => /Dt$|Date|Xprtn|Mtrty|Venc/i.test(c));
+  console.log(`  colunas com cara de data: ${datas.join(", ") || "(nenhuma)"}`);
+} else {
+  console.log("  arquivo de negócios recente não baixou — ver seção 1");
+}
+
+// ---------- 4. os nomes que o site da B3 conhece ----------
+console.log("\n=== 4. nomes de arquivo no JavaScript do site ===");
+const nomesDoSite = new Set();
+const caminhosApi = new Set();
+async function texto(url) {
+  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(LIMITE_MS) });
+  return { status: r.status, corpo: await r.text() };
+}
+try {
+  const paginas = [`${SITE}/`, `${SITE}/tabelas/`];
+  const scripts = new Set();
+  for (const p of paginas) {
+    try {
+      const { status, corpo } = await texto(p);
+      console.log(`  ${p} → ${status} · ${corpo.length} chars`);
+      for (const mm of corpo.matchAll(/<script[^>]+src="([^"]+)"/g)) scripts.add(new URL(mm[1], p).href);
+      for (const mm of corpo.matchAll(/\b([A-Z][A-Za-z0-9]{3,60}File)\b/g)) nomesDoSite.add(mm[1]);
+    } catch (e) {
+      console.log(`  ${p} → ERRO ${e.message}`);
+    }
+  }
+  console.log(`  ${scripts.size} script(s): ${[...scripts].slice(0, 12).join(" ")}`);
+  for (const s of [...scripts].slice(0, 12)) {
+    try {
+      const { status, corpo } = await texto(s);
+      let n = 0;
+      for (const mm of corpo.matchAll(/\b([A-Z][A-Za-z0-9]{3,60}File)\b/g)) {
+        if (!nomesDoSite.has(mm[1])) n++;
+        nomesDoSite.add(mm[1]);
+      }
+      for (const mm of corpo.matchAll(/["'`](\/?api\/[A-Za-z0-9_\-/{}$.]+)["'`]/g)) caminhosApi.add(mm[1]);
+      // Contexto em volta de "Instrument", para ver como o site monta o pedido.
+      const i = corpo.search(/Instrument/);
+      console.log(`  ${s.split("/").pop()} → ${status} · ${corpo.length} chars · ${n} nome(s) novo(s)`);
+      if (i >= 0) console.log(`      contexto: ${curto(corpo.slice(Math.max(0, i - 200), i + 300), 500)}`);
+    } catch (e) {
+      console.log(`  ${s} → ERRO ${e.message}`);
+    }
+  }
+} catch (e) {
+  console.log(`  falhou: ${e.message}`);
+}
+console.log(`  nomes *File encontrados (${nomesDoSite.size}): ${[...nomesDoSite].sort().join(", ") || "(nenhum)"}`);
+console.log(`  caminhos de API encontrados (${caminhosApi.size}): ${[...caminhosApi].sort().join(", ") || "(nenhum)"}`);
+
+// ---------- 5. cada candidato, pedido de verdade ----------
+console.log("\n=== 5. candidatos a cadastro, no dia recente ===");
+// Os nomes do site primeiro; depois uns poucos palpites óbvios, marcados como
+// palpite. Um 400 aqui só diz que AQUELE nome não serve.
+const palpites = ["InstrumentsFile", "InstrumentsConsolidatedFileV2", "DerivativesInstrumentsFile", "InstrumentsDerivativesFile"];
+const candidatos = [
+  ...[...nomesDoSite].filter((n) => /Instrument|Cadastr|Register|Derivativ|Futur/i.test(n) && n !== CADASTRO).map((n) => [n, "site"]),
+  ...palpites.filter((n) => !nomesDoSite.has(n)).map((n) => [n, "palpite"]),
+];
+for (const [nome, origem] of candidatos) {
+  const t = await pedirToken(nome, RECENTE);
+  relatarToken(`${nome} (${origem})`, t);
+  if (!t.token) continue;
+  const arq = await baixarToken(t.token);
+  relatarArquivo(arq);
+  const v = contarVencimentos(arq);
+  if (v) console.log(`      vencimentos: ${JSON.stringify(v.conta)} · ${Object.values(v.exemplo).join(" ")}`);
+}
+
+// ---------- 6. a API de tabelas (JSON paginado), se existir ----------
+console.log("\n=== 6. API de tabelas ===");
+for (const url of [
+  `${SITE}/tabelas/table/InstrumentsConsolidated/${RECENTE}/1`,
+  `${SITE}/tabelas/table/InstrumentsConsolidated/${CONTROLE}/1`,
+]) {
+  try {
+    const { status, corpo } = await texto(url);
+    console.log(`  ${url} → ${status} · ${curto(corpo, 400)}`);
+  } catch (e) {
+    console.log(`  ${url} → ERRO ${e.message}`);
+  }
+}
+
+console.log("\nfim da sonda.");

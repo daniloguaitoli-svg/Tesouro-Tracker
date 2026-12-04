@@ -30,6 +30,7 @@ on:
       - "scripts/sonda-b3-inventario.mjs"
       - "scripts/sonda-b3-dap.mjs"
       - "scripts/sonda-b3-ancora.mjs"
+      - "scripts/sonda-b3-cadastro.mjs"
       - ".github/workflows/sonda-b3.yml"
 
 concurrency:
@@ -48,6 +49,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      # Rodada 8, PRIMEIRO de propósito: desde 13/11/2026 o cadastro responde
+      # HTTP 400 ao pedir o token, e as rodadas abaixo baixam o mesmo cadastro
+      # — se ele continuar recusado, elas falham e esta nem chegaria a rodar.
+      - name: Cadastro em HTTP 400
+        run: node scripts/sonda-b3-cadastro.mjs
 
       # Uma passagem só. Quem disparou está olhando o log, que é o produto.
       - name: Sondar a B3
