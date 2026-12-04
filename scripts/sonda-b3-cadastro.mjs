@@ -27,6 +27,20 @@
 //      JavaScript da página — em vez de adivinhar nome;
 //   5. cada nome candidato encontrado, pedido de verdade, com o cabeçalho.
 //
+//   6 a 15. as rodadas 8b a 8j, acrescentadas conforme as respostas vinham.
+//
+// O QUE FOI MEDIDO — 04/12/2026. NÃO PRECISA SER REFEITO (CLAUDE.md, seção
+// "B3 stopped publishing the registry"):
+//   - só o cadastro mudou; o arquivo de negócios aceita AAAA-MM-DD normal;
+//   - DD/MM/AAAA "funciona" lendo 03/12/2026 como 12 DE MARÇO (RptDt de
+//     dentro do arquivo: 2026-03-12). Não é a correção;
+//   - o catálogo do UP2DATA (Web › Consolidated) publica 5 arquivos até 12/11
+//     e 4 a partir de 13/11: a B3 PAROU de publicar o cadastro, sem nome novo;
+//   - DerivativesOpenPositionFile segue diário, mas só traz XprtnCd, não
+//     XprtnDt — não serve de cadastro;
+//   - o cadastro de 12/11 cobre todos os DI1/DDI/FRC/DAP com taxa em 03/12.
+// Daí a correção em providers/b3.js: cadastroMaisRecente.
+//
 // RODA NO RUNNER: arquivos.b3.com.br recusa conexão do ambiente de
 // desenvolvimento (medido de novo em 04/12/2026: código 000).
 //

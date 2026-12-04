@@ -951,6 +951,83 @@ opens beyond 1e-4 (measured 1e-6, a hundredfold margin), a convention changed at
 B3 — the file arrived and was not understood, and writing over good data is
 worse than not writing.
 
+#### B3 stopped publishing the registry on 13/11/2026 (probe round 8)
+
+From the session of **13/11/2026** every request for an
+`InstrumentsConsolidatedFile` token answered **HTTP 400**, and
+`dados/futuros.json` froze at 12/11 for three weeks. The collector logged only
+`B3 FALHA` and stayed green (the "futures stopped" alarm was itself broken
+then — see the review fixes). On 14–16/11 it still wrote 12/11, because the
+one-day fallback in `lerFuturos` asked for 13/11, got the 400, and stepped
+back. From 17/11 both the date asked and the fallback were ≥ 13/11.
+
+**Root cause, measured on the runner on 04/12/2026, not inferred:**
+`scripts/sonda-b3-cadastro.mjs` (rounds 8 to 8j; read-only, kept as the
+record) read B3's own UP2DATA catalogue. The site's code exposes it:
+`api/channels?page=&size=` lists one channel, `Web`, and the subchannel
+`Consolidated` (`cc188e40-…`) is ours. Its publications are
+`channels/<c>/subchannels/<s>/publications?from=&to=`.
+
+| date | files published in Web › Consolidated |
+|---|---|
+| up to 12/11 | 5 — Trade, TradeAfterHours, **Instruments**, DerivativesOpenPosition, MarginScenarioLiquidAssets |
+| 13/11 onwards | 4 — the same **minus Instruments**, with no new name in its place |
+
+The table API agrees by a second route:
+`tabelas/table/InstrumentsConsolidated/<date>/1` returns `pageCount 0` for
+03/12 and 4,499 pages for 12/11. So the 400 is UP2DATA saying "no such file
+for that date" — the same answer it gave for the seven open-interest names
+in round 5. Our request did not change, and it is the request B3's own site
+builds (`useRecaptcha: false`). The last registry published is stamped
+12/11 08:38 and its first line reads `Status do Arquivo: Parcial`, not
+`Final`. It still holds all 150 DI1/DDI/FRC/DAP contracts with a maturity.
+
+**A trap the probe walked into first, so nobody repeats it:**
+`date=03/12/2026` (DD/MM) gets a **200** where ISO gets a 400. It looks like
+a date-format change, and it is not. The server is ASP.NET with the
+invariant culture, so `03/12/2026` is **12 March**: the downloaded file's
+`RptDt` was 2026-03-12. `27/11/2026` fails validation outright, and MM/DD
+for any date from 13/11 gives the same 400. **Trust a 200 from UP2DATA only
+after reading `RptDt` inside the file.** (Two more measured facts:
+`TradeInformationConsolidatedFile` still accepts ISO and is unaffected, and
+old files stay downloadable for months — the March registry still downloads.)
+
+**The fix: the newest registry B3 still serves, never a date derived from
+the ticker.** A maturity is a term of the contract, not data of the day:
+DI1F27 matures on 2027-01-04 in every registry that lists it. So an earlier
+registry is correct for every contract that existed when it was published.
+Measured on 03/12: of the 42 DI1, 42 DDI, 41 FRC and 20 DAP with a rate in
+the day's trades file, **every one** has a maturity in the 12/11 registry.
+`cadastroMaisRecente` in `providers/b3.js` asks for the trade date first, so
+if B3 resumes publishing everything is back to same-day with no code change.
+It steps back one business day **only on a 400**, up to
+`RECUO_MAX_CADASTRO` (130 business days, about six months). Any other error
+propagates, because stepping back over a network failure would turn "B3 is
+down" into "the registry is old" for no reason. The trades file stays
+same-day; only the registry may be older.
+
+What this cannot cover is **a contract listed after the registry**. It
+arrives with a rate and no maturity, so it stays off the curve, the
+unchanged rule. It is no longer silent, though: `extrairContratos` returns it in
+`semVencimento` (curve assets only; DOL is read but never plotted), and the
+collector warns `B3 ATENÇÃO: N contrato(s) com taxa e sem vencimento…`.
+It also logs which registry date it used whenever that differs from the
+trade date. The first dry-run with the fix (03/12, registry 12/11, 14
+business days back) logged 42 DI1, 41 FRC and 20 DAP vertices, bootstrap at
+0.00236%, DAP face at 0.00005% (100,000), and no contract without a
+maturity.
+
+**Rejected substitute: `DerivativesOpenPositionFile`.** It is still published
+daily, but it carries only `XprtnCd` (`F27`), not `XprtnDt`. Building the date
+from the code is exactly the guess this provider refuses. In the real 12/11
+registry every FRC has the same maturity as the DDI of the same code (43/43),
+which is recorded here as a measurement and **not** used.
+
+If `semVencimento` starts listing contracts, B3 has listed something new and
+still publishes no registry. Re-run the probe (`.github/workflows/sonda-b3.yml`,
+on a `futuros/**` branch): section 14 lists what the catalogue publishes and
+would show a renamed registry, if one ever appears.
+
 #### What else is in B3's file (measured 30/10/2026, probe round 5)
 
 `scripts/sonda-b3-inventario.mjs` and `scripts/sonda-b3-dap.mjs` are
@@ -995,6 +1072,13 @@ empty in all 89,058 rows, and seven candidate UP2DATA file names
 (`OpenInterestFile`, `OpenPositionFile`, …) all returned HTTP 400. That proves
 none of those seven names is right, not that no such file exists. Traded volume
 is what we have.
+
+**Update, round 8 (04/12/2026): the file exists.** Its name is
+`DerivativesOpenPositionFile`, found in the UP2DATA catalogue rather than by
+guessing, and it is published daily (~3 MB). Columns: `RptDt;TckrSymb;ISIN;Asst;XprtnCd;SgmtNm;OpnIntrst;VartnOpnIntrst;…`,
+e.g. DI1F27 with 9,047,235 contracts open on 03/12. Nothing reads it yet:
+open interest is unused, and it cannot stand in for the registry (no
+`XprtnDt`).
 
 **The files are Latin-1, not UTF-8.** Descriptions come back as `Caf� Ar�bica`.
 Harmless today — the provider reads only tickers and numbers — but it would bite
