@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-04T08:39:37.327Z",
+ "atualizadoEm": "2026-12-04T19:47:07.792Z",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "sobre": "Retrato da aba Painel do Tesouro Tracker: os vencimentos acompanhados e a moldura macro (IPCA, Ibovespa, câmbio, CDI e Selic).",
  "sobreAcompanhados": "São os vencimentos marcados como destaque no catálogo do repositório. A estrela do app é escolhida por aparelho (localStorage) e o servidor não a conhece — se a seleção do celular for outra, esta lista não a reflete.",
@@ -20,14 +20,14 @@
    "nome": "Tesouro Prefixado 2029",
    "vencimento": "2029-01-01",
    "comCupom": false,
-   "taxa": 13.65,
+   "taxa": 13.75,
    "taxaSignifica": "juros nominais ao ano (a inflação do período corre por conta do investidor)",
-   "pu": 768.33,
-   "data": "2026-12-02",
+   "pu": 767.34,
+   "data": "2026-12-03",
    "duration": {
     "macaulayAnos": 2.052,
-    "modificada": 1.805,
-    "convexidade": 4.847,
+    "modificada": 1.804,
+    "convexidade": 4.839,
     "variacaoPrecoMais1pp": -1.78,
     "variacaoPrecoMenos1pp": 1.83
    }
@@ -39,8 +39,8 @@
    "comCupom": false,
    "taxa": 0.12,
    "taxaSignifica": "ágio/deságio sobre a Selic (não é uma taxa cheia; pode ser negativo)",
-   "pu": 20326.86,
-   "data": "2026-12-02",
+   "pu": 20335.4,
+   "data": "2026-12-03",
    "duration": {
     "macaulayAnos": null,
     "modificada": null,
@@ -54,14 +54,14 @@
    "nome": "Tesouro IPCA+ 2032",
    "vencimento": "2032-08-15",
    "comCupom": false,
-   "taxa": 7.44,
+   "taxa": 7.46,
    "taxaSignifica": "juros reais ao ano ACIMA do IPCA",
-   "pu": 3184.69,
-   "data": "2026-12-02",
+   "pu": 3182.61,
+   "data": "2026-12-03",
    "duration": {
     "macaulayAnos": 5.659,
-    "modificada": 5.267,
-    "convexidade": 32.642,
+    "modificada": 5.266,
+    "convexidade": 32.63,
     "variacaoPrecoMais1pp": -5.1,
     "variacaoPrecoMenos1pp": 5.43
    }
@@ -71,15 +71,15 @@
    "nome": "Tesouro IPCA+ 2035",
    "vencimento": "2035-05-15",
    "comCupom": false,
-   "taxa": 7.4,
+   "taxa": 7.42,
    "taxaSignifica": "juros reais ao ano ACIMA do IPCA",
-   "pu": 2627.75,
-   "data": "2026-12-02",
+   "pu": 2624.69,
+   "data": "2026-12-03",
    "duration": {
     "macaulayAnos": 8.385,
-    "modificada": 7.807,
-    "convexidade": 68.221,
-    "variacaoPrecoMais1pp": -7.47,
+    "modificada": 7.806,
+    "convexidade": 68.196,
+    "variacaoPrecoMais1pp": -7.46,
     "variacaoPrecoMenos1pp": 8.15
    }
   }
@@ -91,29 +91,29 @@
    "data": "2026-10-01"
   },
   "ibovespa": {
-   "pontos": 170703,
-   "var12mPct": 5.53,
-   "var12mDesde": "2025-12-03",
-   "var1semPct": -3.45,
-   "data": "2026-12-03"
+   "pontos": 170786,
+   "var12mPct": 3.85,
+   "var12mDesde": "2025-12-04",
+   "var1semPct": -3.28,
+   "data": "2026-12-04"
   },
   "eurbrl": {
-   "valor": 6.0696,
-   "varDiaPct": 0,
-   "var12mPct": -1.99,
-   "var1semPct": -3.72,
-   "data": "2026-12-03"
+   "valor": 6.1728,
+   "varDiaPct": 1.7,
+   "var12mPct": -0.14,
+   "var1semPct": 1.78,
+   "data": "2026-12-04"
   },
   "usdbrl": {
-   "valor": 5.6065,
-   "varDiaPct": 0.27,
-   "var12mPct": 5.56,
-   "var1semPct": -2.4,
-   "data": "2026-12-03"
+   "valor": 5.6934,
+   "varDiaPct": 1.55,
+   "var12mPct": 7.52,
+   "var1semPct": 2.71,
+   "data": "2026-12-04"
   },
   "cdi": {
    "pctAoAno": 13.65,
-   "data": "2026-12-02"
+   "data": "2026-12-03"
   },
   "selic": {
    "metaPctAoAno": 13.75,
