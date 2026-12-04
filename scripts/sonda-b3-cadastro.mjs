@@ -404,4 +404,19 @@ try {
   console.log(`  Globals.js → ERRO ${e.message}`);
 }
 
+// ---------- 11. rodada 8f: os pedidos do PRÓPRIO site (config.serverUrl) ----------
+console.log("\n=== 11. usos de serverUrl no código do site ===");
+const chamadas = new Set();
+try {
+  const { corpo } = await texto(`${SITE}/src/Globals.js`);
+  for (const mm of corpo.matchAll(/serverUrl|channels|instrument|cadastro/gi)) {
+    if (/node_modules/.test(corpo.slice(Math.max(0, mm.index - 3000), mm.index)) && !/serverUrl/.test(mm[0])) continue;
+    chamadas.add(curto(corpo.slice(Math.max(0, mm.index - 160), mm.index + 260), 420));
+    if (chamadas.size >= 20) break;
+  }
+} catch (e) {
+  console.log(`  ERRO ${e.message}`);
+}
+for (const c of chamadas) console.log(`  … ${c}`);
+
 console.log("\nfim da sonda.");
