@@ -339,4 +339,40 @@ for (const data of [RECENTE, CONTROLE]) {
   }
 }
 
+// ---------- 9. rodada 8d: o cadastro foi publicado com OUTRO nome? ----------
+// A 8c mostrou que a própria tabela InstrumentsConsolidated está VAZIA para
+// 03/12 (pageCount 0) e cheia para 12/11 (4499 páginas): não é o nosso
+// pedido, é a B3 que deixou de publicar o conjunto. Resta saber se ele
+// reapareceu com outro nome. O catálogo do site está no Globals.js (4 MB);
+// todo nome de conjunto lá é perguntado à API de tabelas no dia recente.
+console.log("\n=== 9. catálogo do site: algum conjunto com vencimento no dia recente? ===");
+const conjuntos = new Map(); // nome -> contexto
+for (const s of ["src/Globals.js", "src/menu.js"]) {
+  try {
+    const { corpo } = await texto(`${SITE}/${s}`);
+    for (const mm of corpo.matchAll(/["'`]([A-Z][A-Za-z0-9]{5,60})["'`]/g)) {
+      const n = mm[1];
+      if (!/Consolidated|Instrument|Cadastr|Derivativ|Futur|Register|Listed|Product|Contract/i.test(n)) continue;
+      if (!conjuntos.has(n)) conjuntos.set(n, curto(corpo.slice(Math.max(0, mm.index - 80), mm.index + 160), 240));
+    }
+  } catch (e) {
+    console.log(`  ${s} → ERRO ${e.message}`);
+  }
+}
+console.log(`  ${conjuntos.size} nome(s) no catálogo`);
+for (const [n, ctx] of conjuntos) console.log(`    ${n} … ${ctx}`);
+for (const n of [...conjuntos.keys()].map((n) => n.replace(/File$/, "")).filter((n, i, a) => a.indexOf(n) === i).slice(0, 40)) {
+  try {
+    const { status, corpo } = await texto(`${SITE}/tabelas/table/${n}/${RECENTE}/1`);
+    let j = null;
+    try {
+      j = JSON.parse(corpo);
+    } catch {}
+    const cols = (j?.columns || []).map((c) => c.name);
+    console.log(`  tabela ${n} ${RECENTE} → ${status} · páginas ${j?.pageCount ?? "?"} · XprtnDt ${cols.includes("XprtnDt") ? "SIM" : "não"} · ${cols.slice(0, 12).join(";")}`);
+  } catch (e) {
+    console.log(`  tabela ${n} → ERRO ${e.message}`);
+  }
+}
+
 console.log("\nfim da sonda.");
