@@ -576,4 +576,94 @@ for (const rot of ["13/11", "recente"]) {
   console.log(`  ${rot} vs 12/11: saíram [${[...a12].filter((n) => !b.has(n)).join(", ")}] · entraram [${[...b].filter((n) => !a12.has(n)).join(", ")}]`);
 }
 
+// ---------- 15. rodada 8j: o arquivo de posições substitui o cadastro? ----------
+// A 8i fechou a causa: desde 13/11 a B3 NÃO PUBLICA o cadastro, e nada entrou
+// no lugar. Os outros quatro arquivos seguem diários, entre eles
+// DerivativesOpenPositionFile. Se ele trouxer XprtnDt, é cadastro diário de
+// derivativos. Mede-se, não se presume: (a) cabeçalho; (b) em 12/11, a única
+// data com os dois, os vencimentos batem com o cadastro de verdade?;
+// (c) cobertura dos contratos do arquivo de negócios de hoje; (d) o FRC, que
+// não deixa posição, tem no cadastro o mesmo vencimento do DDI de mesmo código?
+console.log("\n=== 15. DerivativesOpenPositionFile como cadastro ===");
+const POSICOES = "DerivativesOpenPositionFile";
+const ALVO = /^(DI1|DDI|FRC|DAP)[FGHJKMNQUVXZ]\d{2}$/;
+function mapaVenc(arq) {
+  const m = new Map();
+  if (!arq?.colunas) return m;
+  const iT = arq.colunas.indexOf("TckrSymb");
+  const iV = arq.colunas.indexOf("XprtnDt");
+  if (iT < 0 || iV < 0) return m;
+  for (const l of arq.linhas.slice(arq.iCab + 1)) {
+    const c = l.split(";");
+    if (ALVO.test(c[iT] || "") && c[iV]) {
+      if (m.has(c[iT]) && m.get(c[iT]) !== c[iV]) m.set(c[iT], `CONFLITO ${m.get(c[iT])}/${c[iV]}`);
+      else m.set(c[iT], c[iV]);
+    }
+  }
+  return m;
+}
+async function baixarNomeado(nome, data) {
+  const t = await pedirToken(nome, data);
+  if (!t.token) {
+    relatarToken(`${nome} ${data}`, t);
+    return null;
+  }
+  return baixarToken(t.token);
+}
+const posRec = await baixarNomeado(POSICOES, RECENTE);
+const posCtl = await baixarNomeado(POSICOES, CONTROLE);
+for (const [rot, a] of [[`posições ${RECENTE}`, posRec], [`posições ${CONTROLE}`, posCtl]]) {
+  if (!a) continue;
+  console.log(`  ${rot}: ${a.status} · ${a.bytes} bytes`);
+  for (const l of a.primeiras) console.log(`      | ${l}`);
+  if (a.colunas) {
+    console.log(`      colunas: ${a.colunas.join(";")}`);
+    const iT = a.colunas.indexOf("TckrSymb");
+    const ex = a.linhas.slice(a.iCab + 1).filter((l) => /^[^;]*;(DI1|DAP)/.test(l.split(";").slice(iT).join(";")) || /;DI1F27;/.test(";" + l + ";")).slice(0, 2);
+    for (const l of ex) console.log(`      ex: ${curto(l, 300)}`);
+  }
+}
+const cadCtl = mapaVenc(await baixarNomeado(CADASTRO, CONTROLE));
+const vPosCtl = mapaVenc(posCtl);
+const vPosRec = mapaVenc(posRec);
+console.log(`  cadastro ${CONTROLE}: ${cadCtl.size} contratos-alvo · posições ${CONTROLE}: ${vPosCtl.size} · posições ${RECENTE}: ${vPosRec.size}`);
+// (b) concordância no mesmo dia
+const porAtivo = (f) => ["DI1", "DDI", "FRC", "DAP"].map((x) => `${x} ${f(x)}`).join(" · ");
+let iguais = 0;
+const difs = [];
+for (const [t, v] of vPosCtl) {
+  if (!cadCtl.has(t)) continue;
+  if (cadCtl.get(t) === v) iguais++;
+  else difs.push(`${t} cad=${cadCtl.get(t)} pos=${v}`);
+}
+console.log(`  (b) ${CONTROLE}, posições × cadastro: ${iguais} iguais, ${difs.length} diferentes ${difs.slice(0, 5).join(" ")}`);
+console.log(`      no cadastro e fora das posições: ${porAtivo((x) => [...cadCtl.keys()].filter((t) => t.startsWith(x) && !vPosCtl.has(t)).length)}`);
+// (c) cobertura do arquivo de negócios recente
+if (negociosRecente?.colunas) {
+  const iT = negociosRecente.colunas.indexOf("TckrSymb");
+  const iX = negociosRecente.colunas.indexOf("AdjstdQtTax");
+  const comTaxa = new Set();
+  for (const l of negociosRecente.linhas.slice(negociosRecente.iCab + 1)) {
+    const c = l.split(";");
+    if (ALVO.test(c[iT] || "") && (c[iX] || "").trim()) comTaxa.add(c[iT]);
+  }
+  console.log(`  (c) negócios ${RECENTE} com taxa: ${porAtivo((x) => [...comTaxa].filter((t) => t.startsWith(x)).length)}`);
+  console.log(`      cobertos pelas posições de ${RECENTE}: ${porAtivo((x) => [...comTaxa].filter((t) => t.startsWith(x) && vPosRec.has(t)).length)}`);
+  console.log(`      cobertos pelo cadastro de ${CONTROLE}: ${porAtivo((x) => [...comTaxa].filter((t) => t.startsWith(x) && cadCtl.has(t)).length)}`);
+  const faltam = [...comTaxa].filter((t) => !vPosRec.has(t) && !cadCtl.has(t));
+  console.log(`      sem vencimento em nenhum dos dois: ${faltam.join(", ") || "(nenhum)"}`);
+  const soPos = [...comTaxa].filter((t) => vPosRec.has(t) && !cadCtl.has(t));
+  console.log(`      só nas posições (listados depois de ${CONTROLE}): ${soPos.map((t) => `${t}=${vPosRec.get(t)}`).join(" ") || "(nenhum)"}`);
+}
+// (d) FRC × DDI de mesmo código, no cadastro de verdade
+let frcIgual = 0;
+const frcDif = [];
+for (const [t, v] of cadCtl) {
+  if (!t.startsWith("FRC")) continue;
+  const ddi = cadCtl.get("DDI" + t.slice(3));
+  if (ddi === v) frcIgual++;
+  else frcDif.push(`${t}=${v} DDI=${ddi ?? "ausente"}`);
+}
+console.log(`  (d) cadastro ${CONTROLE}: FRC com o vencimento do DDI de mesmo código: ${frcIgual} · diferentes ${frcDif.length} ${frcDif.slice(0, 5).join(" ")}`);
+
 console.log("\nfim da sonda.");
