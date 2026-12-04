@@ -529,4 +529,51 @@ for (const [c, sc, rot, cru] of subcanais.slice(0, 10)) {
   }
 }
 
+// ---------- 14. rodada 8i: o que o subcanal Web › Consolidated publicou ----------
+// A 8h achou um canal só, Web, e o subcanal Consolidated é o dos nossos dois
+// arquivos. A lista de publicações por dia responde de vez: o cadastro mudou
+// de NOME (aparece outro nome em 13/11) ou SAIU (some e nada entra no lugar)?
+console.log("\n=== 14. publicações de Web › Consolidated ===");
+const CANAL = "34dcaaeb-0306-4f45-a83e-4f66a23b42fa";
+const SUB = "cc188e40-03be-408e-aa86-501926b97a76";
+// Tira de um JSON qualquer os pares (nome, data) dos arquivos publicados,
+// sem presumir o formato: todo objeto com algo parecido com nome de arquivo.
+function arquivosDe(j, saida = []) {
+  if (Array.isArray(j)) for (const x of j) arquivosDe(x, saida);
+  else if (j && typeof j === "object") {
+    const nome = j.fileName ?? j.name ?? j.fileNameStandard ?? null;
+    const data = j.dateRef ?? j.date ?? j.referenceDate ?? j.dataRef ?? j.publicationDate ?? j.fileDate ?? null;
+    if (typeof nome === "string" && /File|Consolidated|\./.test(nome)) saida.push({ nome, data, id: j.id ?? j.fileId ?? null, cru: j });
+    for (const v of Object.values(j)) if (v && typeof v === "object") arquivosDe(v, saida);
+  }
+  return saida;
+}
+const porDia = new Map();
+for (const [rot, url] of [
+  ["últimas", `${SITE}/api/channels/${CANAL}/subchannels/${SUB}/publications?${LANG}`],
+  ["12/11", `${SITE}/api/channels/${CANAL}/subchannels/${SUB}/publications?from=${CONTROLE}&to=${CONTROLE}&${LANG}`],
+  ["13/11", `${SITE}/api/channels/${CANAL}/subchannels/${SUB}/publications?from=${PRIMEIRA}&to=${PRIMEIRA}&${LANG}`],
+  ["recente", `${SITE}/api/channels/${CANAL}/subchannels/${SUB}/publications?from=${RECENTE}&to=${RECENTE}&${LANG}`],
+]) {
+  try {
+    const { status, j, t } = await json(url);
+    const arqs = j ? arquivosDe(j) : [];
+    porDia.set(rot, new Set(arqs.map((a) => a.nome)));
+    console.log(`  ${rot} → ${status} · ${t.length} chars · ${arqs.length} arquivo(s)`);
+    if (!arqs.length) console.log(`      cru: ${curto(t, 800)}`);
+    else console.log(`      exemplo cru: ${curto(JSON.stringify(arqs[0].cru), 500)}`);
+    const nomes = [...new Set(arqs.map((a) => a.nome))].sort();
+    console.log(`      nomes (${nomes.length}): ${nomes.join(", ")}`);
+    const inst = arqs.filter((a) => /Instrument|Cadastr/i.test(a.nome + JSON.stringify(a.cru)));
+    for (const a of inst.slice(0, 6)) console.log(`      INSTRUMENTOS: ${curto(JSON.stringify(a.cru), 400)}`);
+  } catch (e) {
+    console.log(`  ${rot} → ERRO ${e.message}`);
+  }
+}
+const a12 = porDia.get("12/11") || new Set();
+for (const rot of ["13/11", "recente"]) {
+  const b = porDia.get(rot) || new Set();
+  console.log(`  ${rot} vs 12/11: saíram [${[...a12].filter((n) => !b.has(n)).join(", ")}] · entraram [${[...b].filter((n) => !a12.has(n)).join(", ")}]`);
+}
+
 console.log("\nfim da sonda.");
