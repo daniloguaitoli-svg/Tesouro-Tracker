@@ -375,4 +375,33 @@ for (const n of [...conjuntos.keys()].map((n) => n.replace(/File$/, "")).filter(
   }
 }
 
+// ---------- 10. rodada 8e: de onde o site tira a lista de arquivos ----------
+// O Globals.js não traz nome de conjunto nenhum; a lista vem de uma chamada.
+// Despeja a página inicial, o menu.js e cada ponto de chamada de rede do
+// Globals.js, para achar o endereço da listagem em vez de adivinhá-lo.
+console.log("\n=== 10. de onde vem a lista de arquivos ===");
+for (const s of ["", "src/menu.js"]) {
+  try {
+    const { status, corpo } = await texto(`${SITE}/${s}`);
+    console.log(`  /${s} → ${status}:`);
+    console.log(`      ${curto(corpo, 3200)}`);
+  } catch (e) {
+    console.log(`  /${s} → ERRO ${e.message}`);
+  }
+}
+try {
+  const { corpo } = await texto(`${SITE}/src/Globals.js`);
+  const vistos = new Set();
+  for (const mm of corpo.matchAll(/(serverUrl|cloudApi|fetch\(|\$\.ajax|\$\.get|XMLHttpRequest|axios)/g)) {
+    const t = curto(corpo.slice(Math.max(0, mm.index - 100), mm.index + 220), 320);
+    if ([...vistos].some((v) => v.includes(t.slice(40, 120)))) continue;
+    vistos.add(t);
+    if (vistos.size > 25) break;
+  }
+  console.log(`  Globals.js: ${vistos.size} ponto(s) de rede`);
+  for (const v of vistos) console.log(`      … ${v}`);
+} catch (e) {
+  console.log(`  Globals.js → ERRO ${e.message}`);
+}
+
 console.log("\nfim da sonda.");
