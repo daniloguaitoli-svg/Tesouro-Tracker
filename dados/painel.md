@@ -1,15 +1,15 @@
 # Painel — Tesouro Tracker
 
-Retrato gerado automaticamente em 2026-12-05T09:55:34.924Z.
+Retrato gerado automaticamente em 2026-12-05T18:28:40.096Z.
 
 ## Acompanhados de perto
 
 | Vencimento | Título | Taxa | Significa | PU (R$) | Duration | +1 p.p. | Data |
 | --- | --- | ---: | --- | ---: | ---: | ---: | --- |
-| 01/01/2029 | Tesouro Prefixado 2029 | 13.75% | juros nominais ao ano (a inflação do período corre por conta do investidor) | 767.34 | 2.052 a | -1.78% | 03/12/2026 |
-| 01/03/2031 | Tesouro Selic 2031 | 0.12% | ágio/deságio sobre a Selic (não é uma taxa cheia; pode ser negativo) | 20335.4 | — | — | 03/12/2026 |
-| 15/08/2032 | Tesouro IPCA+ 2032 | 7.46% | juros reais ao ano ACIMA do IPCA | 3182.61 | 5.659 a | -5.1% | 03/12/2026 |
-| 15/05/2035 | Tesouro IPCA+ 2035 | 7.42% | juros reais ao ano ACIMA do IPCA | 2624.69 | 8.385 a | -7.46% | 03/12/2026 |
+| 01/01/2029 | Tesouro Prefixado 2029 | 14.03% | juros nominais ao ano (a inflação do período corre por conta do investidor) | 763.87 | 2.052 a | -1.78% | 04/12/2026 |
+| 01/03/2031 | Tesouro Selic 2031 | 0.12% | ágio/deságio sobre a Selic (não é uma taxa cheia; pode ser negativo) | 20345.49 | — | — | 04/12/2026 |
+| 15/08/2032 | Tesouro IPCA+ 2032 | 7.55% | juros reais ao ano ACIMA do IPCA | 3169.55 | 5.659 a | -5.1% | 04/12/2026 |
+| 15/05/2035 | Tesouro IPCA+ 2035 | 7.53% | juros reais ao ano ACIMA do IPCA | 2603.89 | 8.385 a | -7.46% | 04/12/2026 |
 
 ## Moldura
 
