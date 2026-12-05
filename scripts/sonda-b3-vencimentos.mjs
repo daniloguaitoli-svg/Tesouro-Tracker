@@ -1,0 +1,324 @@
+// scripts/sonda-b3-vencimentos.mjs — onde mais a B3 publica o VENCIMENTO dos
+// contratos futuros, agora que o InstrumentsConsolidatedFile parou.
+//
+// POR QUE EXISTE: a rodada 8 (sonda-b3-cadastro.mjs) mediu que a B3 não
+// publica o cadastro no UP2DATA desde 13/11/2026, e o provider passou a usar o
+// mais recente que ela serve (12/11). Isso cobre todo contrato que já existia;
+// um contrato listado depois chega sem vencimento e reprova o job. A pergunta
+// desta rodada é se existe FONTE OFICIAL DIÁRIA do vencimento em outro lugar,
+// para não depender de um cadastro congelado.
+//
+// Candidatos, em ordem:
+//   1. o catálogo do UP2DATA de novo — o cadastro voltou? e o que os OUTROS
+//      subcanais (Bacen, HistoricoRF) publicam;
+//   2. o cabeçalho de cada arquivo ainda publicado: algum tem data de
+//      vencimento (XprtnDt ou parecido)?;
+//   3. a "Pesquisa por Pregão" de b3.com.br, que lista o "Cadastro de
+//      instrumentos BVBG.028.02". É outro canal da B3, em XML. Se ele trouxer
+//      o vencimento, a regra que decide é a mesma da rodada 8: concordar com o
+//      cadastro de verdade de 12/11 contrato a contrato, e cobrir os contratos
+//      negociados hoje.
+//
+// NADA DE PALPITE: o nome do arquivo e o endereço de download são lidos da
+// página da B3 quando possível; o que for tentado sem ter sido lido aparece
+// marcado como palpite no log.
+//
+// RODA NO RUNNER (o ambiente de desenvolvimento não resolve b3.com.br).
+// NÃO GRAVA NADA no repositório e não faz commit.
+import { inflateRawSync } from "node:zlib";
+import { ehDiaUtil } from "../server/feriados.js";
+
+const MS_DIA = 86400000;
+const SITE = "https://arquivos.b3.com.br";
+const BASE = `${SITE}/api/download`;
+const LIMITE_MS = 90000;
+const UA = { "User-Agent": "Mozilla/5.0 (tesouro-tracker; sonda de reconhecimento)" };
+const LANG = "lang=pt-BR";
+const CONTROLE = "2026-11-12"; // último dia com cadastro no UP2DATA
+const ALVO = /^(DI1|DDI|FRC|DAP)[FGHJKMNQUVXZ]\d{2}$/;
+
+function ultimoDiaUtil() {
+  let d = new Date(Date.now() - MS_DIA);
+  while (!ehDiaUtil(d)) d = new Date(d.getTime() - MS_DIA);
+  return d.toISOString().slice(0, 10);
+}
+const RECENTE = ultimoDiaUtil();
+const curto = (s, n = 400) => String(s).replace(/\s+/g, " ").slice(0, n);
+
+async function buscar(url, opcoes = {}) {
+  const r = await fetch(url, { headers: { ...UA, ...(opcoes.headers || {}) }, signal: AbortSignal.timeout(LIMITE_MS), redirect: "follow" });
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  return { status: r.status, tipo: r.headers.get("content-type"), bytes, url: r.url };
+}
+const comoTexto = (b) => new TextDecoder("latin1").decode(b);
+
+async function json(url) {
+  const r = await buscar(url, { headers: { Accept: "application/json" } });
+  const t = comoTexto(r.bytes);
+  let j = null;
+  try {
+    j = JSON.parse(t);
+  } catch {}
+  return { ...r, j, t };
+}
+
+// UP2DATA em dois passos, como no provider.
+async function baixarUp2data(nome, data) {
+  const t = await json(`${BASE}/requestname?fileName=${encodeURIComponent(nome)}&date=${data}&recaptchaToken=`);
+  if (!t.j?.token) return { erro: `${t.status} ${curto(t.t, 200)}` };
+  const a = await buscar(`${BASE}/?token=${encodeURIComponent(t.j.token)}`);
+  return { texto: comoTexto(a.bytes), bytes: a.bytes.length };
+}
+
+function csv(texto) {
+  const linhas = texto.split(/\r?\n/);
+  const iCab = linhas.findIndex((l) => /(^|;)RptDt(;|$)/.test(l));
+  if (iCab < 0) return null;
+  return { colunas: linhas[iCab].split(";").map((c) => c.trim()), corpo: linhas.slice(iCab + 1).filter(Boolean) };
+}
+
+// ---------- leitor de zip em memória (sem dependência) ----------
+// O BVBG da Pesquisa por Pregão vem como zip DENTRO de zip. Lê o diretório
+// central, descomprime cada entrada (store ou deflate) e desce nos zips
+// internos. Devolve [{ nome, dados }].
+function lerZip(buf, prefixo = "", saida = []) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("não é zip (sem EOCD)");
+  const n = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("diretório central inválido");
+    const metodo = dv.getUint16(p + 10, true);
+    const tamC = dv.getUint32(p + 20, true);
+    const lNome = dv.getUint16(p + 28, true);
+    const lExtra = dv.getUint16(p + 30, true);
+    const lCom = dv.getUint16(p + 32, true);
+    const off = dv.getUint32(p + 42, true);
+    const nome = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + lNome));
+    const lnLocal = dv.getUint16(off + 26, true);
+    const lxLocal = dv.getUint16(off + 28, true);
+    const ini = off + 30 + lnLocal + lxLocal;
+    const comp = buf.subarray(ini, ini + tamC);
+    const dados = metodo === 0 ? comp : metodo === 8 ? inflateRawSync(comp) : null;
+    if (!dados) saida.push({ nome: prefixo + nome, dados: null, metodo });
+    else if (/\.zip$/i.test(nome)) lerZip(new Uint8Array(dados), `${prefixo}${nome}/`, saida);
+    else saida.push({ nome: prefixo + nome, dados: new Uint8Array(dados) });
+    p += 46 + lNome + lExtra + lCom;
+  }
+  return saida;
+}
+
+console.log(`sonda B3 rodada 9 — onde mais está o vencimento · controle ${CONTROLE}, recente ${RECENTE}\n`);
+
+// ---------- 1. catálogo do UP2DATA ----------
+console.log("=== 1. catálogo do UP2DATA ===");
+const catalogo = new Map(); // nome base -> { subcanal, exemplo }
+try {
+  const { j } = await json(`${SITE}/api/channels?page=1&size=50&${LANG}`);
+  for (const c of j || []) {
+    for (const sc of c.subChannels || []) {
+      const { status, j: pubs, t } = await json(`${SITE}/api/channels/${c.id}/subchannels/${sc.id}/publications?${LANG}`);
+      const lista = Array.isArray(pubs) ? pubs : [];
+      const datas = new Map();
+      for (const p of lista) {
+        const base = String(p.fileName || "").replace(/_\d{8}.*$/, "");
+        if (!catalogo.has(base)) catalogo.set(base, { subcanal: sc.name, exemplo: p });
+        const d = String(p.dateTime || "").slice(0, 10);
+        if (!datas.has(base)) datas.set(base, []);
+        datas.get(base).push(d);
+      }
+      console.log(`  ${c.name} › ${sc.name} → ${status} · ${lista.length} publicação(ões)${lista.length ? "" : " · " + curto(t, 200)}`);
+      for (const [base, ds] of datas) {
+        ds.sort();
+        console.log(`      ${base}: ${ds.length} dia(s), de ${ds[0]} a ${ds[ds.length - 1]} · "${catalogo.get(base)?.exemplo?.friendlyName ?? ""}"`);
+      }
+    }
+  }
+} catch (e) {
+  console.log(`  falhou: ${e.message}`);
+}
+console.log(`  o cadastro voltou? ${[...catalogo.keys()].includes("InstrumentsConsolidatedFile") ? "aparece no catálogo — ver as datas acima" : "NÃO aparece no catálogo atual"}`);
+
+// ---------- 2. cabeçalho de cada arquivo publicado ----------
+console.log(`\n=== 2. algum arquivo publicado traz data de vencimento? (${RECENTE}) ===`);
+for (const [base, { subcanal }] of catalogo) {
+  if (base === "TradeInformationConsolidatedFile" || base === "InstrumentsConsolidatedFile") continue;
+  try {
+    const a = await baixarUp2data(base, RECENTE);
+    if (a.erro) {
+      console.log(`  ${subcanal} › ${base}: pedido recusado (${a.erro})`);
+      continue;
+    }
+    const c = csv(a.texto);
+    if (!c) {
+      console.log(`  ${subcanal} › ${base}: ${a.bytes} bytes, sem cabeçalho RptDt · início: ${curto(a.texto, 200)}`);
+      continue;
+    }
+    const datas = c.colunas.filter((x) => /Dt$|Date|Xprtn|Mtrty|Venc/i.test(x));
+    console.log(`  ${subcanal} › ${base}: ${a.bytes} bytes · colunas de data: ${datas.join(", ") || "(nenhuma)"}`);
+    console.log(`      ${c.colunas.join(";")}`);
+    const iT = c.colunas.indexOf("TckrSymb");
+    const ex = iT >= 0 ? c.corpo.find((l) => l.split(";")[iT] === "DI1F27") : null;
+    if (ex) console.log(`      DI1F27: ${curto(ex, 300)}`);
+  } catch (e) {
+    console.log(`  ${base}: ERRO ${e.message}`);
+  }
+}
+
+// ---------- 3. Pesquisa por Pregão (BVBG.028) ----------
+console.log("\n=== 3. Pesquisa por Pregão: Cadastro de instrumentos BVBG.028 ===");
+// 3a. a página: de onde ela baixa e como nomeia o arquivo do cadastro.
+const PAGINAS = [
+  "https://www.b3.com.br/pt_br/market-data-e-indices/servicos-de-dados/market-data/historico/boletins-diarios/pesquisa-por-pregao/pesquisa-por-pregao/",
+  "https://www.b3.com.br/pesquisapregao/",
+];
+const enderecos = new Set();
+for (const url of PAGINAS) {
+  try {
+    const r = await buscar(url);
+    const t = comoTexto(r.bytes);
+    console.log(`  ${url} → ${r.status} · ${r.bytes.length} bytes · final ${r.url}${/cf-chl|challenge-platform|Just a moment/i.test(t) ? " · DESAFIO CLOUDFLARE" : ""}`);
+    for (const m of t.matchAll(/(?:src|href|action)="([^"]*(?:pesquisapregao|download)[^"]*)"/gi)) enderecos.add(new URL(m[1].replace(/&amp;/g, "&"), url).href);
+    for (const m of t.matchAll(/(BVBG\.028[^<]{0,80}|Cadastro de instrumentos[^<]{0,120}|filelist[^"'<]{0,120})/gi)) console.log(`      … ${curto(m[1], 200)}`);
+  } catch (e) {
+    console.log(`  ${url} → ERRO ${e.message}`);
+  }
+}
+console.log(`  endereços achados na página: ${[...enderecos].slice(0, 15).join(" ") || "(nenhum)"}`);
+// Se a página trouxe um iframe/endereço da pesquisapregao, lê o que ele lista.
+for (const url of [...enderecos].filter((u) => /pesquisapregao/i.test(u)).slice(0, 3)) {
+  try {
+    const r = await buscar(url);
+    const t = comoTexto(r.bytes);
+    console.log(`  ${url} → ${r.status} · ${r.bytes.length} bytes`);
+    for (const m of t.matchAll(/(value="[A-Z]{2,4}[^"]{0,30}"[^<]{0,120}|BVBG\.028[^<]{0,80}|filelist[^"'<]{0,160})/gi)) console.log(`      … ${curto(m[1], 220)}`);
+  } catch (e) {
+    console.log(`  ${url} → ERRO ${e.message}`);
+  }
+}
+
+// 3b. o download. O formato "IN<AAMMDD>.zip" via pesquisapregao/download é o
+// conhecido de quem já usou a página; é PALPITE até a 3a confirmar.
+const aammdd = (iso) => iso.slice(2).replace(/-/g, "");
+async function cadastroBVBG(dataISO) {
+  const url = `https://www.b3.com.br/pesquisapregao/download?filelist=IN${aammdd(dataISO)}.zip,`;
+  const r = await buscar(url);
+  const ini = [...r.bytes.slice(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+  console.log(`  [palpite de endereço] ${url} → ${r.status} · ${r.tipo} · ${r.bytes.length} bytes · início ${ini}`);
+  if (r.bytes[0] !== 0x50 || r.bytes[1] !== 0x4b) {
+    console.log(`      não é zip: ${curto(comoTexto(r.bytes.slice(0, 600)), 400)}`);
+    return null;
+  }
+  const entradas = lerZip(r.bytes);
+  console.log(`      ${entradas.length} entrada(s): ${entradas.map((e) => `${e.nome} (${e.dados?.length ?? "?"} B)`).slice(0, 8).join(", ")}`);
+  return entradas;
+}
+
+// Do XML, os vencimentos dos contratos-alvo. A estrutura não é presumida: o
+// trecho em volta do DI1F27 é impresso, e duas leituras são testadas — a data
+// DEPOIS do TckrSymb (até o próximo TckrSymb) e a ANTES dele (desde o
+// anterior). A que concordar com o cadastro de verdade é a que vale.
+function vencimentosDoXml(entradas, rotulo) {
+  const depois = new Map();
+  const antes = new Map();
+  const tagsVistas = new Set();
+  let amostra = null;
+  for (const e of entradas || []) {
+    if (!e.dados || !/\.xml$/i.test(e.nome)) continue;
+    const t = new TextDecoder("utf-8").decode(e.dados);
+    const marcas = [...t.matchAll(/<TckrSymb>([^<]+)<\/TckrSymb>/g)];
+    for (let k = 0; k < marcas.length; k++) {
+      const tk = marcas[k][1];
+      if (!ALVO.test(tk)) continue;
+      const fim = marcas[k].index + marcas[k][0].length;
+      const prox = k + 1 < marcas.length ? marcas[k + 1].index : t.length;
+      const ant = k > 0 ? marcas[k - 1].index + marcas[k - 1][0].length : 0;
+      const trechoDepois = t.slice(fim, prox);
+      const trechoAntes = t.slice(ant, marcas[k].index);
+      for (const m of (trechoDepois + trechoAntes).matchAll(/<([A-Za-z]*(?:Xprtn|Mtrty|Xpry|Expir)[A-Za-z]*)>/g)) tagsVistas.add(m[1]);
+      const dD = trechoDepois.match(/<(?:XprtnDt|[A-Za-z]*Xprtn[A-Za-z]*Dt|MtrtyDt)>(\d{4}-\d{2}-\d{2})</);
+      const dA = [...trechoAntes.matchAll(/<(?:XprtnDt|[A-Za-z]*Xprtn[A-Za-z]*Dt|MtrtyDt)>(\d{4}-\d{2}-\d{2})</g)].pop();
+      if (dD) depois.set(tk, dD[1]);
+      if (dA) antes.set(tk, dA[1]);
+      if (tk === "DI1F27" && !amostra) amostra = t.slice(Math.max(0, marcas[k].index - 1500), Math.min(t.length, fim + 1500));
+    }
+  }
+  console.log(`  ${rotulo}: tags de vencimento vistas perto dos contratos-alvo: ${[...tagsVistas].join(", ") || "(nenhuma)"}`);
+  console.log(`      contratos-alvo com data depois do ticker: ${depois.size} · antes do ticker: ${antes.size}`);
+  if (amostra) console.log(`      trecho em volta do DI1F27: ${curto(amostra, 3000)}`);
+  return { depois, antes };
+}
+
+// O cadastro de verdade (UP2DATA, 12/11) para a concordância.
+const cadastroCtl = new Map();
+{
+  const a = await baixarUp2data("InstrumentsConsolidatedFile", CONTROLE);
+  const c = a.texto ? csv(a.texto) : null;
+  if (c) {
+    const iT = c.colunas.indexOf("TckrSymb");
+    const iV = c.colunas.indexOf("XprtnDt");
+    for (const l of c.corpo) {
+      const x = l.split(";");
+      if (ALVO.test(x[iT] || "") && x[iV]) cadastroCtl.set(x[iT], x[iV]);
+    }
+  }
+  console.log(`  cadastro UP2DATA ${CONTROLE} (referência): ${cadastroCtl.size} contratos-alvo${a.erro ? " · " + a.erro : ""}`);
+}
+// Os contratos negociados com taxa hoje, que é o que precisa de vencimento.
+const negociadosHoje = new Set();
+{
+  const a = await baixarUp2data("TradeInformationConsolidatedFile", RECENTE);
+  const c = a.texto ? csv(a.texto) : null;
+  if (c) {
+    const iT = c.colunas.indexOf("TckrSymb");
+    const iX = c.colunas.indexOf("AdjstdQtTax");
+    for (const l of c.corpo) {
+      const x = l.split(";");
+      if (ALVO.test(x[iT] || "") && (x[iX] || "").trim()) negociadosHoje.add(x[iT]);
+    }
+  }
+  console.log(`  negociados com taxa em ${RECENTE}: ${negociadosHoje.size}`);
+}
+
+function concordancia(mapa, rotulo) {
+  let iguais = 0;
+  const difs = [];
+  for (const [tk, v] of mapa) {
+    if (!cadastroCtl.has(tk)) continue;
+    if (cadastroCtl.get(tk) === v) iguais++;
+    else difs.push(`${tk} cad=${cadastroCtl.get(tk)} bvbg=${v}`);
+  }
+  console.log(`      ${rotulo}: ${iguais} iguais ao cadastro UP2DATA, ${difs.length} diferentes ${difs.slice(0, 6).join(" ")}`);
+  return difs.length === 0 && iguais > 0;
+}
+
+for (const [rotulo, data] of [["controle", CONTROLE], ["recente", RECENTE]]) {
+  console.log(`\n  --- BVBG.028 de ${data} (${rotulo}) ---`);
+  try {
+    const entradas = await cadastroBVBG(data);
+    if (!entradas) continue;
+    const v = vencimentosDoXml(entradas, data);
+    const okDepois = concordancia(v.depois, "leitura DEPOIS do ticker");
+    const okAntes = concordancia(v.antes, "leitura ANTES do ticker");
+    const valida = okDepois ? v.depois : okAntes ? v.antes : null;
+    if (rotulo === "recente" && valida) {
+      const faltam = [...negociadosHoje].filter((t) => !valida.has(t));
+      console.log(`      cobertura dos negociados hoje: ${negociadosHoje.size - faltam.length}/${negociadosHoje.size}${faltam.length ? " · faltam " + faltam.join(", ") : ""}`);
+      const novos = [...valida.keys()].filter((t) => !cadastroCtl.has(t));
+      console.log(`      contratos no BVBG de hoje e fora do cadastro de ${CONTROLE}: ${novos.map((t) => `${t}=${valida.get(t)}`).join(" ") || "(nenhum)"}`);
+    } else if (rotulo === "recente") {
+      console.log("      nenhuma leitura concordou com o cadastro — não dá para usar sem entender a estrutura (ver o trecho acima)");
+    }
+  } catch (e) {
+    console.log(`  ERRO ${e.message}`);
+  }
+}
+
+console.log("\nfim da sonda.");

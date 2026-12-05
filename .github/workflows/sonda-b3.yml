@@ -31,6 +31,7 @@ on:
       - "scripts/sonda-b3-dap.mjs"
       - "scripts/sonda-b3-ancora.mjs"
       - "scripts/sonda-b3-cadastro.mjs"
+      - "scripts/sonda-b3-vencimentos.mjs"
       - ".github/workflows/sonda-b3.yml"
 
 concurrency:
@@ -43,12 +44,36 @@ jobs:
     # Cinto além do suspensório do AbortSignal no script: se um candidato novo
     # entrar sem limite, o teto do job corta. O padrão do GitHub é SEIS HORAS,
     # e a primeira execução desta sonda já provou que host da B3 pendura.
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+
+      # Rodada 9: onde mais a B3 publica o vencimento, agora que o cadastro
+      # do UP2DATA parou (13/11/2026). Primeiro, porque é a pergunta aberta.
+      - name: Onde mais está o vencimento
+        run: node scripts/sonda-b3-vencimentos.mjs
+
+      # Os comunicados da B3 sobre o BVBG.028 (cadastro de instrumentos) e a
+      # página de status do UP2DATA, guardados como ARTEFATO da execução para
+      # serem lidos fora daqui — o ambiente de desenvolvimento não resolve
+      # b3.com.br. Não entra no repositório.
+      - name: Comunicados da B3 sobre o cadastro
+        run: |
+          mkdir -p "$RUNNER_TEMP/b3"
+          cd "$RUNNER_TEMP/b3"
+          curl -sSL -A "Mozilla/5.0" -o CE-035-2026.pdf "https://www.b3.com.br/data/files/D5/02/29/32/B35FE910ADC36BE9AC094EA8/CE%20035-2026-VNC%20INCLUSAO%20DE%20NOVOS%20CAMPOS%20OPCIONAIS%20NO%20ARQUIVO%20BVBG028%20CADASTRO%20DE%20INSTRUMENTOS_PT.pdf" || true
+          curl -sSL -A "Mozilla/5.0" -o CE-052-2026.pdf "https://www.b3.com.br/data/files/E1/93/18/98/A76A0A105BF9020AAC094EA8/CE%20052-2026-VNC%20INCLUSAO%20DE%20NOVOS%20CAMPOS%20OPCIONAIS%20NO%20ARQUIVO%20BVBG028_PT.pdf" || true
+          curl -sSL -A "Mozilla/5.0" -o up2data-status.html "https://up2data.b3.com.br/status?lang=pt-BR" || true
+          ls -la
+          file * || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comunicados-b3
+          path: ${{ runner.temp }}/b3
+          retention-days: 7
 
       # Rodada 8, PRIMEIRO de propósito: desde 13/11/2026 o cadastro responde
       # HTTP 400 ao pedir o token, e as rodadas abaixo baixam o mesmo cadastro
