@@ -52,7 +52,7 @@ import {
 } from "../../server/ponte.js";
 import { lerGlobais } from "../../server/providers/globais.js";
 import { lerFocus, lerRespostaFocus, selicPorReuniao, ipcaPorAno } from "../../server/providers/focus.js";
-import { lerFuturos } from "../../server/providers/b3.js";
+import { lerFuturos, diasParaPreencher } from "../../server/providers/b3.js";
 import { REGIOES, baixarFeed, extrairItens, descartadosDoFeed } from "../../server/providers/noticias.js";
 import { ibovespa } from "../../server/providers/yahoo.js";
 import { getMacro } from "../../server/datalayer.js";
@@ -97,9 +97,12 @@ const LIMITE_BOOTSTRAP = 1e-4; // medido 1e-6 em 23/10/2026; folga de 100x
 // 100x e mesmo número, porque manter os dois iguais vale mais que afinar cada
 // um.
 const LIMITE_FACE = 1e-4;
-let futurosNovo = null;
-try {
-  const leitura = await lerFuturos();
+// UMA LEITURA DE UM DIA: confere, avisa e funde em `anterior`. Devolve o
+// arquivo novo, ou null quando nada deste dia pode entrar. É uma função porque
+// o mesmo caminho serve à coleta do dia e ao preenchimento de lacuna — os
+// portões e o alarme de vencimento desconhecido valem igual para os dois.
+function fundirLeitura(leitura, anterior) {
+  let novo = null;
   const { pior, comparados } = leitura.bootstrap;
   const face = leitura.face || { dispersao: null, comparados: 0 };
   console.log(
@@ -178,32 +181,88 @@ try {
       cupom: cupomOk ? leitura.cupom : { pontos: [], vertice: null },
       dap: dapOk ? leitura.dap : [],
     };
-    let futurosAnterior = { contratos: {} };
-    try {
-      futurosAnterior = JSON.parse(await readFile(ARQ_FUTUROS, "utf-8"));
-    } catch {
-      /* primeira execução */
-    }
-    futurosNovo = montarFuturos({ anterior: futurosAnterior, leitura: leituraAprovada, agora: new Date().toISOString() });
+    novo = montarFuturos({ anterior, leitura: leituraAprovada, agora: new Date().toISOString() });
     const dias = new Set();
-    for (const c of Object.values(futurosNovo.contratos)) for (const d of Object.keys(c.serie)) dias.add(d);
+    for (const c of Object.values(novo.contratos)) for (const d of Object.keys(c.serie)) dias.add(d);
     console.log(
       `B3: bootstrap fecha em ${(pior * 100).toFixed(5)}%` +
         (face.dispersao != null ? ` · face da DAP em ${(face.dispersao * 100).toFixed(5)}% (${Math.round(face.face).toLocaleString("pt-BR")})` : " · DAP sem face conferível") +
-        ` · ${Object.keys(futurosNovo.contratos).length} contratos, ${dias.size} dia(s) acumulado(s)`
+        ` · ${Object.keys(novo.contratos).length} contratos, ${dias.size} dia(s) acumulado(s)`
     );
-    // Grava aqui, e não no bloco de gravação lá embaixo: lá já é tarde, o
-    // coletor pode ter saído antes por causa do Tesouro.
-    if (seco) {
-      console.log(`--dry-run: futuros.json teria ${Object.keys(futurosNovo.contratos).length} contratos`);
-    } else {
-      await mkdir(DIR, { recursive: true });
-      await writeFile(ARQ_FUTUROS, JSON.stringify(futurosNovo, null, 1) + "\n", "utf-8");
-      console.log("gravado dados/futuros.json");
+  }
+  return novo;
+}
+
+let futurosNovo = null;
+let futurosBase = { contratos: {} };
+try {
+  futurosBase = JSON.parse(await readFile(ARQ_FUTUROS, "utf-8"));
+} catch {
+  /* primeira execução */
+}
+
+// PREENCHIMENTO DE LACUNA, só quando pedido: PREENCHER_FUTUROS no botão
+// "rodar agora" do workflow (input preencher_futuros), ex.
+// "2026-11-13:2026-12-03". Criado para os pregões de 13/11 a 03/12/2026, que
+// ficaram de fora enquanto o cadastro da B3 estava sumido; serve para a
+// próxima vez. Cada dia passa pelos MESMOS portões da coleta normal, um dia
+// que falha não derruba os outros, e qualquer falha deixa o job vermelho —
+// quem pediu precisa saber que ficou buraco. Roda ANTES da coleta do dia,
+// para que a leitura mais nova seja a última fundida.
+const pedidoPreencher = (process.env.PREENCHER_FUTUROS || "").trim();
+if (pedidoPreencher) {
+  const falhas = [];
+  let dias = [];
+  try {
+    dias = diasParaPreencher(pedidoPreencher);
+  } catch (e) {
+    falhas.push(e.message);
+  }
+  console.log(`\nB3 PREENCHIMENTO: ${dias.length} pregão(ões) pedidos em "${pedidoPreencher}"`);
+  for (const dia of dias) {
+    try {
+      // Uma tentativa só: o recuo de um dia útil da coleta normal aqui leria
+      // o pregão ANTERIOR no lugar do pedido.
+      const leitura = await lerFuturos({ dataISO: dia, tentativas: 1 });
+      if (leitura.data !== dia) throw new Error(`a B3 devolveu o pregão de ${leitura.data}`);
+      const novo = fundirLeitura(leitura, futurosBase);
+      if (novo) {
+        futurosBase = novo;
+        futurosNovo = novo;
+      } else {
+        falhas.push(`${dia}: reprovado na conferência`);
+      }
+    } catch (e) {
+      falhas.push(`${dia}: ${e.message}`);
+      console.warn(`B3 PREENCHIMENTO ${dia} FALHA: ${e.message}`);
     }
   }
+  if (falhas.length) {
+    console.error(`\nB3 PREENCHIMENTO INCOMPLETO: ${falhas.length} falha(s): ${falhas.join(" | ")}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`B3 PREENCHIMENTO: ${dias.length} pregão(ões) conferidos e fundidos`);
+  }
+}
+
+try {
+  const leitura = await lerFuturos();
+  const novo = fundirLeitura(leitura, futurosBase);
+  if (novo) futurosNovo = novo;
 } catch (e) {
   console.warn(`B3 FALHA: ${e.message} — futuros.json mantido como estava`);
+}
+
+// Grava aqui, e não no bloco de gravação lá embaixo: lá já é tarde, o
+// coletor pode ter saído antes por causa do Tesouro.
+if (futurosNovo) {
+  if (seco) {
+    console.log(`--dry-run: futuros.json teria ${Object.keys(futurosNovo.contratos).length} contratos`);
+  } else {
+    await mkdir(DIR, { recursive: true });
+    await writeFile(ARQ_FUTUROS, JSON.stringify(futurosNovo, null, 1) + "\n", "utf-8");
+    console.log("gravado dados/futuros.json");
+  }
 }
 
 // UM HISTÓRICO CONGELADO NÃO PODE FICAR VERDE PARA SEMPRE.

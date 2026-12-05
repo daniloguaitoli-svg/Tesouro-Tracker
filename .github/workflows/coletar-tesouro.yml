@@ -50,6 +50,13 @@ on:
         description: "Só sondar a fonte (não coleta, não grava, não faz commit)"
         type: boolean
         default: false
+      # Preencher pregões de futuros que ficaram de fora (B3 fora do ar por
+      # dias). Ex.: 2026-11-13:2026-12-03. Vazio = coleta normal. Cada dia
+      # passa pelos mesmos portões da coleta; ver PREENCHER_FUTUROS no coletor.
+      preencher_futuros:
+        description: "Preencher futuros da B3 nestes pregões (AAAA-MM-DD ou AAAA-MM-DD:AAAA-MM-DD; vazio = não)"
+        type: string
+        default: ""
   # Numa branch de trabalho que NÃO seja a padrão, o job roda em DRY-RUN: baixa,
   # lê e relata, sem gravar nem fazer commit. É como se confere que os parsers
   # ainda batem com o formato real das fontes antes de o código virar oficial.
@@ -103,6 +110,8 @@ jobs:
 
       - name: Coletar e gravar (branch padrão)
         if: inputs.somente_sonda != true && (github.event_name != 'push' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+        env:
+          PREENCHER_FUTUROS: ${{ inputs.preencher_futuros }}
         run: node .github/scripts/coletar-tesouro.mjs
 
       - name: Conferir os parsers contra as fontes reais (dry-run)
