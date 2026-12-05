@@ -1063,6 +1063,25 @@ Treasury-outage exit is `process.exit()` with no argument: an explicit
 `exit(0)` would erase this alarm on exactly the day the Treasury is down.
 `verificar.mjs` checks all of this.
 
+**Backfilling a gap: `preencher_futuros`.** The collector reads only the
+latest session, so the sessions from 13/11 to 03/12/2026 would have stayed
+missing for good. The collector workflow's run-now button now takes
+`preencher_futuros` (`AAAA-MM-DD` or `AAAA-MM-DD:AAAA-MM-DD`). That becomes
+`PREENCHER_FUTUROS`, and `diasParaPreencher` turns it into the business days
+of the range, both ends included. A malformed request, a reversed range or
+more than 60 sessions is refused, never reinterpreted. Each day goes through
+`fundirLeitura`, the same checks as the daily read (bootstrap, DAP face,
+unknown maturity), with a single attempt so a missing day is never silently
+replaced by the day before. One failing day doesn't stop the others, and any
+failure turns the job red. The backfill runs **before** the day's read, and
+`montarFuturos` never moves `ultimaColeta` backwards. Writing several days
+in one run also exposed a shallow copy in `montarFuturos` that changed the
+previous file object in memory; it now copies each contract. A dry-run of
+the 13/11–03/12 gap passed all 14 sessions (bootstrap 0.0016–0.0028%, DAP
+face ≤ 0.00008%). **30/11 has no DAP**: B3's trades file for that day carries
+no DAP rate. If it carried rates without maturities, the unknown-maturity
+alarm would have fired. So that day has DI1 and FRC only.
+
 **Rejected substitute: `DerivativesOpenPositionFile`.** It is still published
 daily, but it carries only `XprtnCd` (`F27`), not `XprtnDt`. In the 12/11
 registry every FRC has the same maturity as the DDI of the same code (43/43).
