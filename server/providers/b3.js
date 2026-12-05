@@ -676,6 +676,19 @@ export async function cadastroDoDia(
   return { cadastro: c.texto, data: c.data, recuo: c.recuo, fonte: "UP2DATA InstrumentsConsolidatedFile", avisos };
 }
 
+// QUANTOS PREGÕES O HISTÓRICO ESTÁ ATRÁS do último que a B3 já pode ter
+// publicado. É a régua do alarme de futuros parados no coletor — e é em
+// PREGÕES, não em dias corridos, de propósito: o arquivo do pregão D só sai
+// depois do fechamento, então na segunda-feira o mais novo possível é o de
+// sexta. Em dias corridos isso dá 3,5 dias na janela das 11:23 UTC, e o limite
+// de 3 deixaria o job vermelho TODA segunda (e na terça depois de feriado) —
+// alarme que grita lobo toda semana e por isso deixa de ser lido. Em pregões,
+// segunda com o dado de sexta está 0 atrás; o congelamento de 13/11/2026
+// teria disparado no quarto pregão perdido.
+export function pregoesAtrasados(ultimaISO, agora = new Date()) {
+  return diasUteis(String(ultimaISO).slice(0, 10), ultimoDiaUtilISO(agora));
+}
+
 // OS DIAS DE UM PREENCHIMENTO DE LACUNA. O coletor normal lê só o último
 // pregão; quando a B3 falha por dias (de 13/11 a 03/12/2026 o cadastro sumiu
 // e futuros.json parou), os pregões do meio ficam de fora para sempre, a não

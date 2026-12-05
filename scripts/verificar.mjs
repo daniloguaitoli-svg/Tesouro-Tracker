@@ -515,6 +515,22 @@ console.log("\ncurvas de futuros da B3 (DI1 e cupom cambial)");
     conferir(recusa("2025-01-01:2026-12-31"), `intervalo de mais de ${b3.MAX_DIAS_PREENCHIMENTO} pregões é recusado`);
   }
 
+  // O ALARME DE FUTUROS PARADOS conta PREGÕES, não dias corridos. Em dias
+  // corridos a segunda-feira das 11:23 UTC, com o dado de sexta (o mais novo
+  // que existe), dava 3,5 dias > 3 — job vermelho toda semana.
+  {
+    const seg = new Date("2026-12-07T11:23:00Z");
+    conferir(b3.pregoesAtrasados("2026-12-04", seg) === 0, "segunda com o pregão de sexta está em dia (0 pregões atrás)");
+    conferir(b3.pregoesAtrasados("2026-12-04", new Date("2026-12-08T11:23:00Z")) === 1, "terça ainda com o de sexta: 1 pregão atrás");
+    // 20/11/2026 (sexta, Consciência Negra): na segunda 23/11 o último
+    // publicável é 19/11, e o dado de 19/11 está em dia.
+    conferir(b3.pregoesAtrasados("2026-11-19", new Date("2026-11-23T11:23:00Z")) === 0, "depois de feriado na sexta, o dado de quinta está em dia");
+    // O congelamento real: dado de 12/11, coleta de 05/12/2026.
+    conferir(b3.pregoesAtrasados("2026-11-12", new Date("2026-12-05T11:23:00Z")) === 15, `o congelamento de 13/11 a 04/12 são 15 pregões atrás (${b3.pregoesAtrasados("2026-11-12", new Date("2026-12-05T11:23:00Z"))})`);
+    const col = await ler(".github/scripts/coletar-tesouro.mjs");
+    conferir(/const pregoes = pregoesAtrasados\(ultima\);\s*if \(pregoes > LIMITE_DIAS_FONTE_FORA\) futurosParado/.test(col), "o coletor mede os futuros parados em pregões");
+  }
+
   // A ORDEM DAS FONTES do vencimento (cadastroDoDia), com fontes de mentira:
   // UP2DATA do dia > BVBG.028 do dia > cadastro mais recente do UP2DATA.
   {

@@ -924,7 +924,9 @@ DI1 depends on neither. The collector therefore drops only the curve that failed
 and writes the rest — refusing the whole file threw away 44 good DI1 vertices
 and 21 good DAP ones for three days. And a futures history that stops moving
 stops being silent: when the newest date in `dados/futuros.json` falls more than
-`LIMITE_DIAS_FONTE_FORA` behind, the collector exits 1 **at the very end**,
+`LIMITE_DIAS_FONTE_FORA` **trading sessions** behind the newest session B3
+can already have published (`pregoesAtrasados` in `providers/b3.js`), the
+collector exits 1 **at the very end**,
 after the Treasury half has been written — charging it earlier would be one
 source knocking out the other, the exact defect being fixed.
 
@@ -1073,6 +1075,16 @@ because that is where new code meets the real file. For the same reason, the
 Treasury-outage exit is `process.exit()` with no argument: an explicit
 `exit(0)` would erase this alarm on exactly the day the Treasury is down.
 `verificar.mjs` checks all of this.
+
+**The "futures stopped" alarm counts sessions, not calendar days.** The
+review fix of 18/11 made the alarm reachable for the first time, and that
+exposed its unit. A session's file appears only after the close, so on a
+Monday the newest possible data is Friday's. At the 11:23 UTC run that is
+3.5 calendar days, and with a limit of 3 the job would have gone red every
+Monday, and on the Tuesday after a Monday holiday. Measured in sessions
+behind the last publishable one, Monday-with-Friday is 0. The 13/11 freeze
+would have fired at the 4th missed session (15 by 05/12). `verificar.mjs`
+covers Monday, the Friday holiday and the real freeze.
 
 **Backfilling a gap: `preencher_futuros`.** The collector reads only the
 latest session, so the sessions from 13/11 to 03/12/2026 would have stayed

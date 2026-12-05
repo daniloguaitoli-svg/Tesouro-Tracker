@@ -53,7 +53,7 @@ import {
 } from "../../server/ponte.js";
 import { lerGlobais } from "../../server/providers/globais.js";
 import { lerFocus, lerRespostaFocus, selicPorReuniao, ipcaPorAno } from "../../server/providers/focus.js";
-import { lerFuturos, diasParaPreencher } from "../../server/providers/b3.js";
+import { lerFuturos, diasParaPreencher, pregoesAtrasados } from "../../server/providers/b3.js";
 import { REGIOES, baixarFeed, extrairItens, descartadosDoFeed } from "../../server/providers/noticias.js";
 import { ibovespa } from "../../server/providers/yahoo.js";
 import { getMacro, PRAZO_MINIMO_CURVA } from "../../server/datalayer.js";
@@ -300,8 +300,11 @@ try {
   for (const c of Object.values(arq.contratos || {})) for (const d of Object.keys(c.serie || {})) datas.add(d);
   const ultima = [...datas].sort().pop();
   if (ultima) {
-    const dias = (Date.now() - Date.parse(`${ultima}T00:00:00Z`)) / 86400000;
-    if (dias > LIMITE_DIAS_FONTE_FORA) futurosParado = { ultima, dias };
+    // Em PREGÕES atrás do último publicável, não em dias corridos: em dias
+    // corridos a segunda-feira (com o dado de sexta, o mais novo que existe)
+    // passava do limite toda semana. Ver pregoesAtrasados em providers/b3.js.
+    const pregoes = pregoesAtrasados(ultima);
+    if (pregoes > LIMITE_DIAS_FONTE_FORA) futurosParado = { ultima, pregoes };
   }
 } catch {
   /* antes da primeira coleta não há o que estar parado */
@@ -707,7 +710,7 @@ if (seco) {
 if (futurosParado && !seco) {
   console.error(
     `\nFUTUROS PARADOS: a última data em dados/futuros.json é ${futurosParado.ultima}, ` +
-      `${futurosParado.dias.toFixed(1)} dia(s) atrás (limite ${LIMITE_DIAS_FONTE_FORA}). ` +
+      `${futurosParado.pregoes} pregão(ões) atrás do último já publicável (limite ${LIMITE_DIAS_FONTE_FORA}). ` +
       "A coleta do Tesouro acima seguiu normalmente — isto é só a metade da B3."
   );
 }
