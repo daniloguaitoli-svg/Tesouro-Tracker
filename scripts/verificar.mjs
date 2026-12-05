@@ -419,27 +419,33 @@ console.log("\ncurvas de futuros da B3 (DI1 e cupom cambial)");
     conferir(/nenhum publicado nos 3 dias úteis/.test(teto || ""), "sem cadastro nenhum dentro do teto, falha dizendo quanto procurou");
   }
 
-  // O BVBG.028 (Pesquisa por Pregão), a segunda fonte do vencimento. Trecho
-  // com a estrutura REAL do arquivo de 04/12/2026 (XprtnDt antes do TckrSymb,
-  // dentro do <FutrCtrctsInf>), mais uma opção, que não é futuro e não pode
-  // entrar. Cortado em pedaços no MEIO das tags: o arquivo real tem 400 MB e
+  // O BVBG.028 (Pesquisa por Pregão), a segunda fonte do vencimento. Trechos
+  // com a estrutura REAL do arquivo de 04/12/2026: o DI1 é <FutrCtrctsInf>,
+  // o FRC é <StrtgyInf> (é estratégia, compra o DDI curto e vende o longo —
+  // não instrumento), e nos dois o XprtnDt vem ANTES do TckrSymb. A primeira
+  // versão lia só FutrCtrctsInf e deixou os 41 FRC sem vencimento no
+  // dry-run. Cortado em pedaços no MEIO das tags: o arquivo real tem 400 MB e
   // é lido em fluxo.
   {
     const { deflateRawSync } = await import("node:zlib");
+    const cab = (dt) => `<BizGrp><Document><Instrm><RptParams><RptDtAndTm> <Dt>${dt}</Dt> </RptDtAndTm></RptParams>`;
     const inst = (dt, tk, venc) =>
-      `<BizGrp><Document><Instrm><RptParams><RptDtAndTm> <Dt>${dt}</Dt> </RptDtAndTm></RptParams>` +
+      cab(dt) +
       `<InstrmInf> <FutrCtrctsInf> <SctyCtgy>0</SctyCtgy> <XprtnDt>${venc}</XprtnDt> <TckrSymb>${tk}</TckrSymb> ` +
       `<XprtnCd>${tk.slice(3)}</XprtnCd> <TradgEndDt>2026-12-30</TradgEndDt> </FutrCtrctsInf> </InstrmInf></Instrm></Document></BizGrp>`;
-    const opcao = `<BizGrp><Instrm><InstrmInf><OptnOnEqtsInf><XprtnDt>2027-01-15</XprtnDt><TckrSymb>PETRA30</TckrSymb></OptnOnEqtsInf></InstrmInf></Instrm></BizGrp>`;
-    const xml = "<?xml?>" + inst("2026-12-04", "DI1F27", "2027-01-04") + opcao + inst("2026-12-04", "DAPK35", "2035-05-15") + inst("2026-12-04", "FRCF27", "2027-01-04");
+    const estrategia = (dt, tk, venc) =>
+      cab(dt) +
+      `<InstrmInf> <StrtgyInf> <SctyCtgy>5</SctyCtgy> <XprtnDt>${venc}</XprtnDt> <TckrSymb>${tk}</TckrSymb> <XprtnCd>${tk.slice(3)}</XprtnCd> ` +
+      `<StrtgyLegList> <LegId>1</LegId> <SdTpCd>BUYI</SdTpCd> </StrtgyLegList> </StrtgyInf> </InstrmInf></Instrm></Document></BizGrp>`;
+    const xml = "<?xml?>" + inst("2026-12-04", "DI1F27", "2027-01-04") + inst("2026-12-04", "DAPK35", "2035-05-15") + estrategia("2026-12-04", "FRCF28", "2028-01-03");
     const pedacos = [];
     for (let i = 0; i < xml.length; i += 37) pedacos.push(xml.slice(i, i + 37));
     const lido = await b3.vencimentosDoBVBG(pedacos);
     conferir(
-      lido.vencimentos.get("DI1F27") === "2027-01-04" && lido.vencimentos.get("DAPK35") === "2035-05-15" && lido.vencimentos.get("FRCF27") === "2027-01-04",
-      "BVBG.028: vencimento lido DENTRO do bloco do futuro, com o XML cortado no meio das tags"
+      lido.vencimentos.get("DI1F27") === "2027-01-04" && lido.vencimentos.get("DAPK35") === "2035-05-15",
+      "BVBG.028: vencimento lido DENTRO do bloco do instrumento, com o XML cortado no meio das tags"
     );
-    conferir(!lido.vencimentos.has("PETRA30") && lido.blocos === 3, `BVBG.028: só blocos de futuro entram (${lido.blocos}), a opção não`);
+    conferir(lido.vencimentos.get("FRCF28") === "2028-01-03" && lido.blocos === 3, "BVBG.028: o FRC, que é <StrtgyInf> e não futuro, também tem vencimento");
     conferir(lido.datasRef.size === 1 && lido.datasRef.has("2026-12-04"), "BVBG.028: a data de referência sai de dentro do arquivo");
     const duplo = await b3.vencimentosDoBVBG([xml, inst("2026-12-04", "DI1F27", "2027-07-01")]);
     conferir(duplo.conflitos.length === 1, "BVBG.028: o mesmo ticker com dois vencimentos é conflito, não sobrescreve");
@@ -486,7 +492,7 @@ console.log("\ncurvas de futuros da B3 (DI1 e cupom cambial)");
     conferir(doZip.vencimentos.get("DAPK35") === "2035-05-15", "o XML comprimido é lido em fluxo até o fim");
 
     // O Map do BVBG serve de cadastro para a extração, igual ao CSV.
-    const r = b3.extrairContratos(negocios, new Map([...lido.vencimentos, ["DI1F28", "2028-01-03"], ["DDIX26", "2026-11-03"], ["DDIZ26", "2026-12-01"], ["DDIF27", "2027-01-04"], ["FRCZ26", "2026-12-01"]]));
+    const r = b3.extrairContratos(negocios, new Map([...lido.vencimentos, ["DI1F28", "2028-01-03"], ["DDIX26", "2026-11-03"], ["DDIZ26", "2026-12-01"], ["DDIF27", "2027-01-04"], ["FRCZ26", "2026-12-01"], ["FRCF27", "2027-01-04"]]));
     conferir(r.contratos.length === 7 && r.semVencimento.length === 0, "o vencimento do BVBG.028 alimenta a extração como o CSV do UP2DATA");
   }
 
