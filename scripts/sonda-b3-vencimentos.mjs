@@ -23,6 +23,21 @@
 // página da B3 quando possível; o que for tentado sem ter sido lido aparece
 // marcado como palpite no log.
 //
+// O QUE FOI MEDIDO — 05/12/2026. NÃO PRECISA SER REFEITO (CLAUDE.md, seção
+// "B3 stopped publishing the registry"):
+//   - UP2DATA: nenhum outro arquivo traz data de vencimento (Bacen são
+//     câmbios; HistoricoRF, séries de renda fixa de balcão);
+//   - o BVBG.028 da Pesquisa por Pregão é publicado todo dia e traz o
+//     XprtnDt de cada instrumento — DI1/DDI/DAP em <FutrCtrctsInf>, FRC em
+//     <StrtgyInf>, sempre dentro do <InstrmInf>. O endereço IN<AAMMDD>.zip,
+//     marcado abaixo como palpite, ficou CONFIRMADO pelo conteúdo (data de
+//     dentro = data pedida);
+//   - o lerBVBG do provider: 150/150 iguais ao cadastro do UP2DATA em 12/11,
+//     145/145 negociados cobertos em 04/12;
+//   - as tags novas do CE 035/2026 (B3 diz 30/10/2026) não aparecem em
+//     nenhum BVBG.028 de 10/11 a 04/12; schema urn:bvmf.052.01.xsd o tempo
+//     todo. Nada visível mudou ali em 13/11.
+//
 // RODA NO RUNNER (o ambiente de desenvolvimento não resolve b3.com.br).
 // NÃO GRAVA NADA no repositório e não faz commit.
 import { inflateRawSync } from "node:zlib";

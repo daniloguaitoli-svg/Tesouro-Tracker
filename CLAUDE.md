@@ -951,7 +951,7 @@ opens beyond 1e-4 (measured 1e-6, a hundredfold margin), a convention changed at
 B3 — the file arrived and was not understood, and writing over good data is
 worse than not writing.
 
-#### B3 stopped publishing the registry on 13/11/2026 (probe round 8)
+#### B3 stopped publishing the registry on 13/11/2026 (probe rounds 8 and 9)
 
 From the session of **13/11/2026** every request for an
 `InstrumentsConsolidatedFile` token answered **HTTP 400**, and
@@ -992,41 +992,96 @@ after reading `RptDt` inside the file.** (Two more measured facts:
 `TradeInformationConsolidatedFile` still accepts ISO and is unaffected, and
 old files stay downloadable for months — the March registry still downloads.)
 
-**The fix: the newest registry B3 still serves, never a date derived from
-the ticker.** A maturity is a term of the contract, not data of the day:
-DI1F27 matures on 2027-01-04 in every registry that lists it. So an earlier
-registry is correct for every contract that existed when it was published.
-Measured on 03/12: of the 42 DI1, 42 DDI, 41 FRC and 20 DAP with a rate in
-the day's trades file, **every one** has a maturity in the 12/11 registry.
-`cadastroMaisRecente` in `providers/b3.js` asks for the trade date first, so
-if B3 resumes publishing everything is back to same-day with no code change.
-It steps back one business day **only on a 400**, up to
-`RECUO_MAX_CADASTRO` (130 business days, about six months). Any other error
-propagates, because stepping back over a network failure would turn "B3 is
-down" into "the registry is old" for no reason. The trades file stays
-same-day; only the registry may be older.
+**A maturity is a term of the contract, not data of the day**: DI1F27
+matures on 2027-01-04 in every registry that lists it. That is what lets a
+maturity come from another source, or another day, without changing the
+number. It is never derived from the ticker's month letter.
 
-What this cannot cover is **a contract listed after the registry**. It
-arrives with a rate and no maturity, so it stays off the curve, the
-unchanged rule. It is no longer silent, though: `extrairContratos` returns it in
-`semVencimento` (curve assets only; DOL is read but never plotted), and the
-collector warns `B3 ATENÇÃO: N contrato(s) com taxa e sem vencimento…`.
-It also logs which registry date it used whenever that differs from the
-trade date. The first dry-run with the fix (03/12, registry 12/11, 14
-business days back) logged 42 DI1, 41 FRC and 20 DAP vertices, bootstrap at
-0.00236%, DAP face at 0.00005% (100,000), and no contract without a
-maturity.
+**B3 still publishes the same registry every day, through another channel
+(probe round 9, 05/12/2026).** It is the "Cadastro de instrumentos
+BVBG.028.02" in b3.com.br's *Pesquisa por Pregão*. It is a zip
+(`pesquisapregao/download?filelist=IN<AAMMDD>.zip,`) holding another zip, and
+inside that two XML files of about 400 MB each. Each instrument is an
+`<InstrmInf>` block whose single child depends on its type: DI1, DDI and DAP
+are `<FutrCtrctsInf>`, and **FRC is `<StrtgyInf>`**. That fits what FRC is:
+a strategy (buy the short DDI, sell the long one), not an instrument. In both,
+`<XprtnDt>` comes *before* `<TckrSymb>`. Measured with the provider's own
+`lerBVBG`:
+
+| BVBG.028 of | DI1/DDI/FRC/DAP read | against the UP2DATA registry of 12/11 | traded contracts covered |
+|---|---|---|---|
+| 12/11 | 150 | **150 equal, 0 different**, none missing | — |
+| 04/12 | 146 | 146 equal, 0 different | **145/145** |
+
+Two mistakes made on the way, so nobody repeats them:
+- **Positional reading is wrong.** "The date after the ticker" got 52
+  contracts wrong, because the date comes first.
+- **Reading only `<FutrCtrctsInf>` misses FRC.** The first dry-run with BVBG
+  left all 41 FRC contracts without a maturity. The red-job alarm below
+  caught it, and the fix reads the whole `<InstrmInf>` block.
+
+The download address is the page's own `filelist` mechanism. What proves the
+file is the right one is its content, not the 200: every instrument carries
+`<RptDtAndTm><Dt>`, and `lerBVBG` **rejects** a file whose date is not the one
+requested. It also rejects a ticker that appears with two different
+maturities. The XML is streamed, block by block (`entradasDoZip`,
+`textoDaEntrada`, `vencimentosDoBVBG`; zip read with `node:zlib`, no
+dependency). 400 MB does not fit comfortably in one V8 string. On the runner
+one day took 6 to 29 seconds.
+
+**Where the maturity comes from, in order (`cadastroDoDia`):**
+
+1. **UP2DATA registry for the trade date.** If B3 publishes it again,
+   everything is back on the original path with no code change.
+2. **BVBG.028 for the trade date**: same maturities, still daily, and it
+   covers a contract listed yesterday.
+3. **The newest UP2DATA registry** (`cadastroMaisRecente`). This is the last
+   resort. It steps back one business day **only on a 400**, up to
+   `RECUO_MAX_CADASTRO` (130 business days), and any other error propagates.
+   It is correct for every contract that existed when that registry was
+   published, and blind to anything listed later.
+
+Each fall from one source to the next is a `B3 ATENÇÃO` line in the log, and
+the log always states which source and date it used. The trades file is
+always the trade date's own. The dry-run on 04/12, with the maturities from
+that day's BVBG.028, logged 42 DI1, 41 FRC and 20 DAP vertices, bootstrap at
+0.00230% and DAP face at 0.00002% (100,000).
+
+**A traded contract with no known maturity turns the job red.** That was
+the owner's decision on 05/12/2026: it is an important event and must not go
+unnoticed, and a warning in a green job's log is exactly what nobody reads.
+`extrairContratos` returns such contracts in `semVencimento`. That list covers
+curve assets only, because DOL is read but never plotted. The contracts stay
+off the curve (no maturity, no point). The collector prints
+`B3 VENCIMENTO DESCONHECIDO: …` and sets `process.exitCode = 1` **without
+exiting**, so the Treasury collection below still runs and writes. The rest
+of the futures data is still written too. It applies in `--dry-run` as well,
+because that is where new code meets the real file. For the same reason, the
+Treasury-outage exit is `process.exit()` with no argument: an explicit
+`exit(0)` would erase this alarm on exactly the day the Treasury is down.
+`verificar.mjs` checks all of this.
 
 **Rejected substitute: `DerivativesOpenPositionFile`.** It is still published
-daily, but it carries only `XprtnCd` (`F27`), not `XprtnDt`. Building the date
-from the code is exactly the guess this provider refuses. In the real 12/11
-registry every FRC has the same maturity as the DDI of the same code (43/43),
-which is recorded here as a measurement and **not** used.
+daily, but it carries only `XprtnCd` (`F27`), not `XprtnDt`. In the 12/11
+registry every FRC has the same maturity as the DDI of the same code (43/43).
+That is recorded here as a measurement and **not** used.
 
-If `semVencimento` starts listing contracts, B3 has listed something new and
-still publishes no registry. Re-run the probe (`.github/workflows/sonda-b3.yml`,
-on a `futuros/**` branch): section 14 lists what the catalogue publishes and
-would show a renamed registry, if one ever appears.
+**Why B3 stopped: not found.** The only related notices are **CE 035/2026-VNC**
+(23/06/2026: optional fields added to the BVBG.028, "a partir do terceiro
+trimestre de 2026", "sem qualquer interrupção de serviço") and its errata
+**CE 052/2026-VNC** (15/09/2026: two tag names corrected). Neither mentions
+UP2DATA, `InstrumentsConsolidatedFile` or discontinuing anything. B3's
+"Próximas entregas" page (clientes.b3.com.br) dates that change **30/Out/26**.
+Yet none of the new tags (`CtdyStartDt`, `StdLotQty`, `DaysToRed`,
+`Artl3Ind`, …) appears in any BVBG.028 from 10/11 to 04/12, and the schema
+stays `urn:bvmf.052.01.xsd`. Nothing visible changed there around 13/11.
+Whether the UP2DATA copy will return is unknown. The source order above
+picks it up by itself if it does.
+
+If the alarm fires, read the `B3 ATENÇÃO` lines above it to see which source
+fell through. To investigate, re-run `scripts/sonda-b3-vencimentos.mjs`
+(`.github/workflows/sonda-b3.yml`, on a `futuros/**` branch). Section 1 lists
+what UP2DATA publishes, and section 4 runs `lerBVBG` against the registry.
 
 #### What else is in B3's file (measured 30/10/2026, probe round 5)
 
