@@ -370,4 +370,49 @@ for (const [rotulo, data] of [["controle", CONTROLE], ["recente", RECENTE]]) {
   }
 }
 
+// ---------- 5. rodada 9c: o layout novo do BVBG.028 coincide com 13/11? ----------
+// O CE 035/2026-VNC (23/06/2026, errata 052/2026 de 15/09) anuncia campos
+// opcionais novos no BVBG.028 "a partir do terceiro trimestre de 2026", com
+// data no site Clientes B3. Se as tags novas aparecem pela PRIMEIRA vez em
+// 13/11 — o dia em que o cadastro sumiu do UP2DATA —, a coincidência fica
+// medida (não provada como causa). Conta as tags em dias dos dois lados.
+console.log("\n=== 5. tags novas do CE 035/2026 por dia ===");
+const TAGS = ["CtdyStartDt", "CtdyEndDt", "StdLotQty", "NegtnLot", "DaysToRed", "RedemptionDaysToSttlm", "Artl3Ind"];
+for (const data of ["2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", RECENTE]) {
+  try {
+    const r = await buscar(`https://www.b3.com.br/pesquisapregao/download?filelist=IN${aammdd(data)}.zip,`);
+    if (r.bytes[0] !== 0x50) {
+      console.log(`  ${data}: não veio zip (${r.status}, ${r.bytes.length} bytes)`);
+      continue;
+    }
+    const xmls = b3.entradasDoZip(r.bytes).filter((e) => /\.xml$/i.test(e.nome));
+    const conta = Object.fromEntries(TAGS.map((t) => [t, 0]));
+    let resto = "";
+    let versao = null;
+    for await (const p of b3.textoDaEntrada(xmls[0])) {
+      const t = resto + p;
+      for (const tag of TAGS) conta[tag] += t.split(`<${tag}>`).length - 1 - (resto.split(`<${tag}>`).length - 1);
+      versao = versao || t.match(/urn:bvmf\.\d+\.\d+\.xsd/)?.[0] || null;
+      resto = t.slice(-40);
+    }
+    console.log(`  ${data}: ${xmls.length} XML · ${xmls.map((e) => e.nome.split("/").pop()).join(", ")} · schema ${versao}`);
+    console.log(`      ${TAGS.map((t) => `${t}=${conta[t]}`).join(" · ")}`);
+  } catch (e) {
+    console.log(`  ${data}: ERRO ${e.message}`);
+  }
+}
+// A página onde a B3 diz QUANDO entra (o comunicado não traz data).
+for (const url of ["https://clientes.b3.com.br/w/proximas-entregas-para-o-mercado-negociacao"]) {
+  try {
+    const r = await buscar(url);
+    const t = comoTexto(r.bytes);
+    console.log(`  ${url} → ${r.status} · ${r.bytes.length} bytes · final ${r.url}`);
+    const trechos = [...t.matchAll(/BVBG\.?028|Cadastro de Instrumentos|UP2DATA|InstrumentsConsolidated/gi)].slice(0, 8);
+    for (const m of trechos) console.log(`      … ${curto(t.slice(Math.max(0, m.index - 300), m.index + 400).replace(/<[^>]+>/g, " "), 600)}`);
+    if (!trechos.length) console.log(`      nenhuma menção ao BVBG.028/UP2DATA no HTML (página pode ser montada por JavaScript): ${curto(t.replace(/<[^>]+>/g, " "), 300)}`);
+  } catch (e) {
+    console.log(`  ${url} → ERRO ${e.message}`);
+  }
+}
+
 console.log("\nfim da sonda.");
