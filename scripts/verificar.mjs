@@ -519,6 +519,13 @@ console.log("\ncurvas de futuros da B3 (DI1 e cupom cambial)");
     const c = await b3.cadastroDoDia("2026-12-04", { baixarArquivo: up2dataSo12, baixarBVBG: bvbgFora });
     conferir(c.fonte.startsWith("UP2DATA") && c.data === "2026-11-12" && c.recuo === 15, `sem as duas fontes do dia, o cadastro mais recente do UP2DATA (${c.data}, ${c.recuo} dias úteis)`);
     conferir(c.avisos.length === 1 && /BVBG\.028/.test(c.avisos[0]), "…e a queda para ele é avisada");
+    let chamadasBVBG = 0;
+    const bvbgLentoUmaVez = async (d) => {
+      if (++chamadasBVBG === 1) throw new Error("The operation was aborted due to timeout");
+      return new Map([["DI1F27", "2027-01-04"], ["_dia", d]]);
+    };
+    const e = await b3.cadastroDoDia("2026-12-04", { baixarArquivo: up2dataSo12, baixarBVBG: bvbgLentoUmaVez });
+    conferir(e.fonte.startsWith("BVBG.028") && chamadasBVBG === 2 && /tentativa 2/.test(e.avisos[0] || ""), "uma lentidão do BVBG.028 ganha uma segunda tentativa antes do cadastro velho");
   }
 
   // Cabeçalho ausente tem de ESTOURAR com o que recebeu, não devolver vazio.

@@ -1034,7 +1034,9 @@ one day took 6 to 29 seconds.
 1. **UP2DATA registry for the trade date.** If B3 publishes it again,
    everything is back on the original path with no code change.
 2. **BVBG.028 for the trade date**: same maturities, still daily, and it
-   covers a contract listed yesterday.
+   covers a contract listed yesterday. Tried **twice**: in the dry-run of
+   05/12 b3.com.br took longer than 120 s on the same file that had arrived
+   in 6 to 29 s an hour earlier.
 3. **The newest UP2DATA registry** (`cadastroMaisRecente`). This is the last
    resort. It steps back one business day **only on a 400**, up to
    `RECUO_MAX_CADASTRO` (130 business days), and any other error propagates.

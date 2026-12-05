@@ -648,7 +648,7 @@ export async function lerBVBG(dataISO, limiteMs = 120000) {
 // coletor imprime: a fonte usada não muda o número, mas precisa ser sabida.
 export async function cadastroDoDia(
   dataISO,
-  { limiteMs = 60000, baixarArquivo = baixar, baixarBVBG = lerBVBG, recuoMax = RECUO_MAX_CADASTRO } = {}
+  { limiteMs = 60000, baixarArquivo = baixar, baixarBVBG = lerBVBG, recuoMax = RECUO_MAX_CADASTRO, tentativasBVBG = 2 } = {}
 ) {
   const avisos = [];
   try {
@@ -657,12 +657,21 @@ export async function cadastroDoDia(
   } catch (e) {
     if (e.status !== 400) avisos.push(`cadastro do UP2DATA de ${dataISO} falhou (${e.message})`);
   }
-  try {
-    const mapa = await baixarBVBG(dataISO);
-    return { cadastro: mapa, data: dataISO, recuo: 0, fonte: "BVBG.028 (Pesquisa por Pregão)", avisos };
-  } catch (e) {
-    avisos.push(`BVBG.028 de ${dataISO} indisponível (${e.message}) — usando o cadastro mais recente do UP2DATA`);
+  // DUAS tentativas no BVBG.028: o b3.com.br às vezes demora — no dry-run de
+  // 05/12/2026 o mesmo arquivo que tinha vindo em 6 a 29 s estourou os 120 s
+  // —, e uma lentidão passageira não deve mandar a coleta para o cadastro
+  // velho.
+  let erroBVBG = null;
+  for (let t = 1; t <= tentativasBVBG; t++) {
+    try {
+      const mapa = await baixarBVBG(dataISO);
+      if (erroBVBG) avisos.push(`BVBG.028 de ${dataISO} veio na tentativa ${t} (antes: ${erroBVBG.message})`);
+      return { cadastro: mapa, data: dataISO, recuo: 0, fonte: "BVBG.028 (Pesquisa por Pregão)", avisos };
+    } catch (e) {
+      erroBVBG = e;
+    }
   }
+  avisos.push(`BVBG.028 de ${dataISO} indisponível em ${tentativasBVBG} tentativa(s) (${erroBVBG.message}) — usando o cadastro mais recente do UP2DATA`);
   const c = await cadastroMaisRecente(dataISO, { limiteMs, recuoMax, baixarArquivo });
   return { cadastro: c.texto, data: c.data, recuo: c.recuo, fonte: "UP2DATA InstrumentsConsolidatedFile", avisos };
 }
