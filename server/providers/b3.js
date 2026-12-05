@@ -49,6 +49,7 @@
 // para o CSV do Tesouro: o job agendado lê o arquivo grande e destila, e a
 // tela lê o destilado.
 
+import { createInflateRaw, inflateRawSync } from "node:zlib";
 import { diasUteis, ehDiaUtil } from "../feriados.js";
 
 const MS_DIA = 86400000;
@@ -113,6 +114,10 @@ export function partesDoTicker(ticker) {
 // É PURA de propósito: recebe texto, devolve dados, e por isso o verificar
 // consegue exercitá-la com amostra fixa sem tocar na rede — mesma razão pela
 // qual os parsers do Tesouro e do FRED são exportados.
+// O cadastro chega de DUAS formas: o CSV do UP2DATA (texto) ou um Map
+// ticker -> vencimento ISO, que é o que sai do BVBG.028 (ver
+// vencimentosDoBVBG). As duas dão o mesmo vencimento — medido 150/150 em
+// 12/11/2026 —, e o resto da extração não precisa saber de qual veio.
 export function extrairContratos(textoNegocios, textoCadastro, ativos = ["DI1", "DDI", "FRC", "DOL", "DAP"]) {
   const alvo = new Set(ativos);
   const porTicker = new Map();
@@ -141,13 +146,20 @@ export function extrairContratos(textoNegocios, textoCadastro, ativos = ["DI1", 
     });
   }
 
-  const cad = lerCsvB3(textoCadastro);
-  const cTicker = cad.indice("TckrSymb");
-  const cVenc = cad.indice("XprtnDt");
-  for (const linha of cad.linhas) {
-    const c = linha.split(";");
-    const item = porTicker.get(c[cTicker]);
-    if (item && c[cVenc]) item.vencimento = c[cVenc];
+  if (textoCadastro instanceof Map) {
+    for (const [ticker, venc] of textoCadastro) {
+      const item = porTicker.get(ticker);
+      if (item && venc) item.vencimento = venc;
+    }
+  } else {
+    const cad = lerCsvB3(textoCadastro);
+    const cTicker = cad.indice("TckrSymb");
+    const cVenc = cad.indice("XprtnDt");
+    for (const linha of cad.linhas) {
+      const c = linha.split(";");
+      const item = porTicker.get(c[cTicker]);
+      if (item && c[cVenc]) item.vencimento = c[cVenc];
+    }
   }
 
   // Contrato sem vencimento não entra: sem prazo não há ponto de curva, e
@@ -466,24 +478,204 @@ export async function cadastroMaisRecente(dataISO, { limiteMs = 60000, recuoMax 
   throw new Error(`${ARQ_CADASTRO}: nenhum publicado nos ${recuoMax} dias úteis até ${dataISO}`);
 }
 
+// ---------- o mesmo vencimento por OUTRO CANAL da B3: o BVBG.028 ----------
+//
+// Medido no runner em 05/12/2026 (scripts/sonda-b3-vencimentos.mjs, rodada
+// 9): o cadastro que sumiu do UP2DATA continua sendo publicado TODO DIA pela
+// B3 na "Pesquisa por Pregão" de b3.com.br, como "Cadastro de instrumentos
+// BVBG.028.02". É um zip (IN<AAMMDD>.zip) com outro zip dentro e, nele, dois
+// XML de ~400 MB cada. Cada futuro é um bloco <FutrCtrctsInf> com o
+// <XprtnDt> e o <TckrSymb> lado a lado:
+//
+//   <FutrCtrctsInf> … <XprtnDt>2027-01-04</XprtnDt> <TckrSymb>DI1F27</TckrSymb> …
+//
+// Conferido contra o cadastro do UP2DATA: 150 de 150 contratos DI1/DDI/FRC/
+// DAP com o MESMO vencimento em 12/11 (0 diferentes), e o de 04/12 cobriu os
+// 145 negociados com taxa naquele dia. A leitura é POR BLOCO de propósito: a
+// leitura posicional "a data que vem depois do ticker" errava 52 contratos,
+// porque o XprtnDt vem ANTES do ticker no bloco.
+//
+// O endereço de download é o mecanismo `filelist` da própria página da
+// Pesquisa por Pregão; a prova de que é o arquivo certo é o conteúdo, não o
+// 200: cada instrumento traz <RptDtAndTm><Dt>, e um arquivo cuja data não é a
+// pedida é RECUSADO (a armadilha do DD/MM do UP2DATA ensinou isso).
+const PESQUISA_PREGAO = "https://www.b3.com.br/pesquisapregao/download";
+
+// Entradas de um zip, sem dependência. Desce em zip dentro de zip (os
+// internos são pequenos e vão para a memória); os XML NÃO são
+// descomprimidos aqui — chegam como bytes comprimidos para serem lidos em
+// fluxo por textoDaEntrada, porque 400 MB de texto não cabem com folga numa
+// string do V8.
+export function entradasDoZip(buf, prefixo = "", saida = []) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("não é um arquivo zip");
+  const n = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("zip com diretório central inválido");
+    const metodo = dv.getUint16(p + 10, true);
+    const tamC = dv.getUint32(p + 20, true);
+    const lNome = dv.getUint16(p + 28, true);
+    const lExtra = dv.getUint16(p + 30, true);
+    const lCom = dv.getUint16(p + 32, true);
+    const off = dv.getUint32(p + 42, true);
+    const nome = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + lNome));
+    const ini = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+    const comp = buf.subarray(ini, ini + tamC);
+    if (metodo !== 0 && metodo !== 8) throw new Error(`zip: método de compressão ${metodo} não suportado (${nome})`);
+    if (/\.zip$/i.test(nome)) {
+      entradasDoZip(new Uint8Array(metodo === 8 ? inflateRawSync(comp) : comp), `${prefixo}${nome}/`, saida);
+    } else {
+      saida.push({ nome: prefixo + nome, metodo, comp });
+    }
+    p += 46 + lNome + lExtra + lCom;
+  }
+  return saida;
+}
+
+// O texto de uma entrada, em pedaços.
+export async function* textoDaEntrada({ metodo, comp }) {
+  const dec = new TextDecoder("utf-8");
+  if (metodo === 0) {
+    yield dec.decode(comp);
+    return;
+  }
+  const fluxo = createInflateRaw();
+  fluxo.end(Buffer.from(comp.buffer, comp.byteOffset, comp.byteLength));
+  for await (const pedaco of fluxo) yield dec.decode(pedaco, { stream: true });
+  const fim = dec.decode();
+  if (fim) yield fim;
+}
+
+// Os vencimentos de um BVBG.028, lido em pedaços. PURA quanto à rede: recebe
+// qualquer iterável de strings, e por isso o verificar a exercita cortando o
+// XML no meio das tags. Devolve também as DATAS DE REFERÊNCIA vistas (para o
+// chamador recusar arquivo de outro dia) e os conflitos — o mesmo ticker com
+// dois vencimentos, que não pode acontecer num cadastro são.
+export async function vencimentosDoBVBG(pedacos) {
+  const vencimentos = new Map();
+  const conflitos = [];
+  const datasRef = new Set();
+  const ABRE = "<FutrCtrctsInf>";
+  const FECHA = "</FutrCtrctsInf>";
+  let resto = "";
+  let blocos = 0;
+  for await (const pedaco of pedacos) {
+    resto += pedaco;
+    for (const m of resto.matchAll(/<RptDtAndTm>\s*<Dt>(\d{4}-\d{2}-\d{2})<\/Dt>/g)) datasRef.add(m[1]);
+    for (;;) {
+      const i = resto.indexOf(ABRE);
+      if (i < 0) {
+        // Guarda o rabo: a tag de abertura (ou a data de referência) pode
+        // ter sido cortada entre dois pedaços.
+        resto = resto.slice(-64);
+        break;
+      }
+      const j = resto.indexOf(FECHA, i);
+      if (j < 0) {
+        resto = resto.slice(i);
+        break;
+      }
+      const bloco = resto.slice(i, j);
+      resto = resto.slice(j + FECHA.length);
+      blocos++;
+      const tk = bloco.match(/<TckrSymb>([^<]+)<\/TckrSymb>/)?.[1];
+      const venc = bloco.match(/<XprtnDt>(\d{4}-\d{2}-\d{2})<\/XprtnDt>/)?.[1];
+      if (!tk || !venc) continue;
+      const antes = vencimentos.get(tk);
+      if (antes && antes !== venc) conflitos.push(`${tk}: ${antes} e ${venc}`);
+      else vencimentos.set(tk, venc);
+    }
+  }
+  return { vencimentos, conflitos, datasRef, blocos };
+}
+
+const aammdd = (iso) => iso.slice(2).replace(/-/g, "");
+
+// Baixa e lê o BVBG.028 de uma data. Recusa (lança) se não vier zip, se a
+// data de dentro não for a pedida, se houver conflito ou se não houver
+// futuro nenhum — em qualquer desses casos o chamador cai para o próximo.
+export async function lerBVBG(dataISO, limiteMs = 120000) {
+  const r = await fetch(`${PESQUISA_PREGAO}?filelist=IN${aammdd(dataISO)}.zip,`, {
+    headers: { "User-Agent": "Mozilla/5.0 (tesouro-tracker)" },
+    signal: AbortSignal.timeout(limiteMs),
+  });
+  if (!r.ok) throw new Error(`BVBG.028 de ${dataISO}: HTTP ${r.status}`);
+  const buf = new Uint8Array(await r.arrayBuffer());
+  if (buf[0] !== 0x50 || buf[1] !== 0x4b) throw new Error(`BVBG.028 de ${dataISO}: a resposta não é zip (${buf.length} bytes)`);
+  const xmls = entradasDoZip(buf).filter((e) => /\.xml$/i.test(e.nome));
+  if (!xmls.length) throw new Error(`BVBG.028 de ${dataISO}: zip sem XML`);
+  // Os dois XML do dia são lidos como um fluxo só: um ticker repetido entre
+  // eles tem de trazer o mesmo vencimento, e isso é conferido.
+  async function* todos() {
+    for (const e of xmls) yield* textoDaEntrada(e);
+  }
+  const lido = await vencimentosDoBVBG(todos());
+  const datas = [...lido.datasRef];
+  if (datas.length !== 1 || datas[0] !== dataISO) {
+    throw new Error(`BVBG.028 pedido para ${dataISO} veio com data(s) ${datas.join(", ") || "nenhuma"} — recusado`);
+  }
+  if (lido.conflitos.length) throw new Error(`BVBG.028 de ${dataISO}: vencimentos conflitantes (${lido.conflitos.slice(0, 3).join("; ")})`);
+  if (!lido.vencimentos.size) throw new Error(`BVBG.028 de ${dataISO}: nenhum futuro com vencimento`);
+  return lido.vencimentos;
+}
+
+// DE ONDE VEM O VENCIMENTO, em ordem — a primeira fonte que responder:
+//
+//   1. o cadastro do UP2DATA do PRÓPRIO dia. Foi a fonte até 12/11/2026; se a
+//      B3 voltar a publicá-lo, tudo volta ao caminho original sem mexer aqui.
+//   2. o BVBG.028 do PRÓPRIO dia (Pesquisa por Pregão). Mesmo vencimento,
+//      outro canal, ainda diário — cobre contrato listado ontem.
+//   3. o cadastro mais recente do UP2DATA (cadastroMaisRecente, recuando só
+//      diante de 400). Último recurso: certo para todo contrato que já
+//      existia nele, cego para o que foi listado depois — e esse caso
+//      reprova o job no coletor (semVencimento).
+//
+// Cada queda de uma fonte para a seguinte vira um aviso em `avisos`, que o
+// coletor imprime: a fonte usada não muda o número, mas precisa ser sabida.
+export async function cadastroDoDia(
+  dataISO,
+  { limiteMs = 60000, baixarArquivo = baixar, baixarBVBG = lerBVBG, recuoMax = RECUO_MAX_CADASTRO } = {}
+) {
+  const avisos = [];
+  try {
+    const texto = await baixarArquivo(ARQ_CADASTRO, dataISO, limiteMs);
+    return { cadastro: texto, data: dataISO, recuo: 0, fonte: "UP2DATA InstrumentsConsolidatedFile", avisos };
+  } catch (e) {
+    if (e.status !== 400) avisos.push(`cadastro do UP2DATA de ${dataISO} falhou (${e.message})`);
+  }
+  try {
+    const mapa = await baixarBVBG(dataISO);
+    return { cadastro: mapa, data: dataISO, recuo: 0, fonte: "BVBG.028 (Pesquisa por Pregão)", avisos };
+  } catch (e) {
+    avisos.push(`BVBG.028 de ${dataISO} indisponível (${e.message}) — usando o cadastro mais recente do UP2DATA`);
+  }
+  const c = await cadastroMaisRecente(dataISO, { limiteMs, recuoMax, baixarArquivo });
+  return { cadastro: c.texto, data: c.data, recuo: c.recuo, fonte: "UP2DATA InstrumentsConsolidatedFile", avisos };
+}
+
 // A leitura completa, para o coletor. Tenta a data pedida e, não achando,
 // recua um dia útil: feriado que o calendário nacional não cobre (greve,
 // fechamento local) deixaria o job vermelho por nada.
 //
 // Os dois arquivos NÃO andam mais juntos. O de negócios é do dia (ou do recuo
-// acima); o cadastro é o mais recente que a B3 serve até essa data, e a data
-// dele volta em `cadastro` para o coletor dizer de quando é.
+// acima); o vencimento vem de cadastroDoDia, e a fonte e a data dele voltam
+// em `cadastro` para o coletor dizer de onde veio.
 export async function lerFuturos({ dataISO = ultimoDiaUtilISO(), tentativas = 2, limiteMs = 60000 } = {}) {
   let data = dataISO;
   let ultimoErro = null;
 
   for (let i = 0; i < tentativas; i++) {
     try {
-      const [negocios, cad] = await Promise.all([
-        baixar(ARQ_NEGOCIOS, data, limiteMs),
-        cadastroMaisRecente(data, { limiteMs }),
-      ]);
-      const { dataRef, contratos, incoerentes, semVencimento } = extrairContratos(negocios, cad.texto);
+      const [negocios, cad] = await Promise.all([baixar(ARQ_NEGOCIOS, data, limiteMs), cadastroDoDia(data, { limiteMs })]);
+      const { dataRef, contratos, incoerentes, semVencimento } = extrairContratos(negocios, cad.cadastro);
       if (!contratos.length) throw new Error(`arquivo de ${data} chegou sem nenhum contrato DI1/DDI/FRC/DOL/DAP`);
 
       const ref = dataRef || data;
@@ -495,7 +687,7 @@ export async function lerFuturos({ dataISO = ultimoDiaUtilISO(), tentativas = 2,
         bootstrap: erroDoBootstrap(contratos, ref),
         face: erroDaFace(curvaDAP(contratos, ref)),
         incoerentes: incoerentes.map((c) => c.ticker),
-        cadastro: { data: cad.data, recuo: cad.recuo },
+        cadastro: { data: cad.data, recuo: cad.recuo, fonte: cad.fonte, avisos: cad.avisos },
         semVencimento,
         fonte: "B3 (UP2DATA, arquivo público)",
       };
