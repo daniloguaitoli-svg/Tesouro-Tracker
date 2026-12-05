@@ -354,6 +354,180 @@ console.log("\ncurvas de futuros da B3 (DI1 e cupom cambial)");
   const cadTorto = cadastro.replace("DI1F27;DI1;DI1;FINANCIAL;;;2027-01-04", "DI1F27;DI1;DI1;FINANCIAL;;;2027-07-01");
   conferir(b3.extrairContratos(negocios, cadTorto).incoerentes.length === 1, "junção torta entre os dois arquivos é detectada");
 
+  // CADASTRO DE OUTRO DIA. Desde 13/11/2026 a B3 não publica o cadastro, e o
+  // provider usa o mais recente que ela serve. Contrato listado depois dele
+  // chega com taxa e sem vencimento: fica fora (sem prazo não há ponto), mas
+  // é DECLARADO em semVencimento — senão a curva perde o vértice calada. O
+  // DOL sem vencimento não entra no aviso: ele não vira curva.
+  {
+    const negNovo = negocios + "\n2026-10-23;DI1F37;;FINANCIAL;;;;;;30.000,00;13,000;;5;;\n2026-10-23;DOLZ26;;FINANCIAL;;;;;;;5,000;;5;;";
+    const r = b3.extrairContratos(negNovo, cadastro);
+    conferir(r.contratos.length === 7, "contrato sem vencimento no cadastro fica fora da curva");
+    conferir(r.semVencimento.length === 1 && r.semVencimento[0] === "DI1F37", `contrato com taxa e sem vencimento é declarado (${r.semVencimento.join(",")}), o DOL não`);
+    conferir(b3.extrairContratos(negocios, cadastro).semVencimento.length === 0, "com o cadastro completo, ninguém sem vencimento");
+  }
+
+  // O RECUO DO CADASTRO, sem rede: um baixador de mentira que só serve até
+  // 12/11, como a B3 desde 13/11/2026. Três regras: só o 400 ("não
+  // publicado") faz recuar; outro erro sobe na hora (recuar por cima de queda
+  // de rede trocaria "B3 fora" por "cadastro velho"); e o recuo tem teto.
+  {
+    const pedidas = [];
+    const soAte12 = async (_nome, data) => {
+      pedidas.push(data);
+      if (data > "2026-11-12") {
+        const e = new Error("HTTP 400 ao pedir o token");
+        e.status = 400;
+        throw e;
+      }
+      return `cadastro de ${data}`;
+    };
+    const c = await b3.cadastroMaisRecente("2026-12-03", { baixarArquivo: soAte12 });
+    conferir(c.data === "2026-11-12" && c.texto === "cadastro de 2026-11-12", `cadastro recua até o último publicado (${c.data})`);
+    // De 13/11 a 03/12 são 14 dias úteis (fins de semana e o 20/11, feriado
+    // nacional, fora): 15 pedidos, 14 recusados e o de 12/11.
+    conferir(c.recuo === 14 && pedidas.length === 15, `recuo contado em dias úteis (${c.recuo}, ${pedidas.length} pedidos)`);
+    conferir(!pedidas.includes("2026-11-15") && !pedidas.includes("2026-11-20"), "o recuo não pede fim de semana nem feriado");
+
+    let chamadas = 0;
+    let subiu = null;
+    try {
+      await b3.cadastroMaisRecente("2026-12-03", {
+        baixarArquivo: async () => {
+          chamadas++;
+          throw new Error("fetch failed");
+        },
+      });
+    } catch (e) {
+      subiu = e.message;
+    }
+    conferir(subiu === "fetch failed" && chamadas === 1, "erro que não é 400 sobe sem recuar");
+
+    let teto = null;
+    try {
+      await b3.cadastroMaisRecente("2026-12-03", {
+        recuoMax: 3,
+        baixarArquivo: async () => {
+          const e = new Error("HTTP 400 ao pedir o token");
+          e.status = 400;
+          throw e;
+        },
+      });
+    } catch (e) {
+      teto = e.message;
+    }
+    conferir(/nenhum publicado nos 3 dias úteis/.test(teto || ""), "sem cadastro nenhum dentro do teto, falha dizendo quanto procurou");
+  }
+
+  // O BVBG.028 (Pesquisa por Pregão), a segunda fonte do vencimento. Trechos
+  // com a estrutura REAL do arquivo de 04/12/2026: o DI1 é <FutrCtrctsInf>,
+  // o FRC é <StrtgyInf> (é estratégia, compra o DDI curto e vende o longo —
+  // não instrumento), e nos dois o XprtnDt vem ANTES do TckrSymb. A primeira
+  // versão lia só FutrCtrctsInf e deixou os 41 FRC sem vencimento no
+  // dry-run. Cortado em pedaços no MEIO das tags: o arquivo real tem 400 MB e
+  // é lido em fluxo.
+  {
+    const { deflateRawSync } = await import("node:zlib");
+    const cab = (dt) => `<BizGrp><Document><Instrm><RptParams><RptDtAndTm> <Dt>${dt}</Dt> </RptDtAndTm></RptParams>`;
+    const inst = (dt, tk, venc) =>
+      cab(dt) +
+      `<InstrmInf> <FutrCtrctsInf> <SctyCtgy>0</SctyCtgy> <XprtnDt>${venc}</XprtnDt> <TckrSymb>${tk}</TckrSymb> ` +
+      `<XprtnCd>${tk.slice(3)}</XprtnCd> <TradgEndDt>2026-12-30</TradgEndDt> </FutrCtrctsInf> </InstrmInf></Instrm></Document></BizGrp>`;
+    const estrategia = (dt, tk, venc) =>
+      cab(dt) +
+      `<InstrmInf> <StrtgyInf> <SctyCtgy>5</SctyCtgy> <XprtnDt>${venc}</XprtnDt> <TckrSymb>${tk}</TckrSymb> <XprtnCd>${tk.slice(3)}</XprtnCd> ` +
+      `<StrtgyLegList> <LegId>1</LegId> <SdTpCd>BUYI</SdTpCd> </StrtgyLegList> </StrtgyInf> </InstrmInf></Instrm></Document></BizGrp>`;
+    const xml = "<?xml?>" + inst("2026-12-04", "DI1F27", "2027-01-04") + inst("2026-12-04", "DAPK35", "2035-05-15") + estrategia("2026-12-04", "FRCF28", "2028-01-03");
+    const pedacos = [];
+    for (let i = 0; i < xml.length; i += 37) pedacos.push(xml.slice(i, i + 37));
+    const lido = await b3.vencimentosDoBVBG(pedacos);
+    conferir(
+      lido.vencimentos.get("DI1F27") === "2027-01-04" && lido.vencimentos.get("DAPK35") === "2035-05-15",
+      "BVBG.028: vencimento lido DENTRO do bloco do instrumento, com o XML cortado no meio das tags"
+    );
+    conferir(lido.vencimentos.get("FRCF28") === "2028-01-03" && lido.blocos === 3, "BVBG.028: o FRC, que é <StrtgyInf> e não futuro, também tem vencimento");
+    conferir(lido.datasRef.size === 1 && lido.datasRef.has("2026-12-04"), "BVBG.028: a data de referência sai de dentro do arquivo");
+    const duplo = await b3.vencimentosDoBVBG([xml, inst("2026-12-04", "DI1F27", "2027-07-01")]);
+    conferir(duplo.conflitos.length === 1, "BVBG.028: o mesmo ticker com dois vencimentos é conflito, não sobrescreve");
+
+    // Zip dentro de zip, como a B3 entrega, montado aqui sem dependência.
+    const zip = (entradas) => {
+      const partes = [];
+      const central = [];
+      let off = 0;
+      for (const { nome, dados, comprimir } of entradas) {
+        const n = Buffer.from(nome);
+        const comp = comprimir ? deflateRawSync(dados) : Buffer.from(dados);
+        const local = Buffer.alloc(30);
+        local.writeUInt32LE(0x04034b50, 0);
+        local.writeUInt16LE(comprimir ? 8 : 0, 8);
+        local.writeUInt32LE(comp.length, 18);
+        local.writeUInt32LE(dados.length, 22);
+        local.writeUInt16LE(n.length, 26);
+        const cd = Buffer.alloc(46);
+        cd.writeUInt32LE(0x02014b50, 0);
+        cd.writeUInt16LE(comprimir ? 8 : 0, 10);
+        cd.writeUInt32LE(comp.length, 20);
+        cd.writeUInt32LE(dados.length, 24);
+        cd.writeUInt16LE(n.length, 28);
+        cd.writeUInt32LE(off, 42);
+        partes.push(local, n, comp);
+        central.push(cd, n);
+        off += 30 + n.length + comp.length;
+      }
+      const cdBuf = Buffer.concat(central);
+      const eocd = Buffer.alloc(22);
+      eocd.writeUInt32LE(0x06054b50, 0);
+      eocd.writeUInt16LE(entradas.length, 8);
+      eocd.writeUInt16LE(entradas.length, 10);
+      eocd.writeUInt32LE(cdBuf.length, 12);
+      eocd.writeUInt32LE(off, 16);
+      return new Uint8Array(Buffer.concat([...partes, cdBuf, eocd]));
+    };
+    const interno = zip([{ nome: "BVBG.028.02_TESTE.xml", dados: Buffer.from(xml), comprimir: true }]);
+    const externo = zip([{ nome: "IN261204.zip", dados: Buffer.from(interno), comprimir: false }]);
+    const entradas = b3.entradasDoZip(externo);
+    conferir(entradas.length === 1 && entradas[0].nome === "IN261204.zip/BVBG.028.02_TESTE.xml", `zip dentro de zip é aberto (${entradas.map((e) => e.nome).join(", ")})`);
+    const doZip = await b3.vencimentosDoBVBG(b3.textoDaEntrada(entradas[0]));
+    conferir(doZip.vencimentos.get("DAPK35") === "2035-05-15", "o XML comprimido é lido em fluxo até o fim");
+
+    // O Map do BVBG serve de cadastro para a extração, igual ao CSV.
+    const r = b3.extrairContratos(negocios, new Map([...lido.vencimentos, ["DI1F28", "2028-01-03"], ["DDIX26", "2026-11-03"], ["DDIZ26", "2026-12-01"], ["DDIF27", "2027-01-04"], ["FRCZ26", "2026-12-01"], ["FRCF27", "2027-01-04"]]));
+    conferir(r.contratos.length === 7 && r.semVencimento.length === 0, "o vencimento do BVBG.028 alimenta a extração como o CSV do UP2DATA");
+  }
+
+  // A ORDEM DAS FONTES do vencimento (cadastroDoDia), com fontes de mentira:
+  // UP2DATA do dia > BVBG.028 do dia > cadastro mais recente do UP2DATA.
+  {
+    const r400 = () => {
+      const e = new Error("HTTP 400 ao pedir o token");
+      e.status = 400;
+      return e;
+    };
+    const up2dataSo12 = async (_n, d) => {
+      if (d > "2026-11-12") throw r400();
+      return `csv de ${d}`;
+    };
+    const bvbgOk = async (d) => new Map([["DI1F27", "2027-01-04"], ["_dia", d]]);
+    const bvbgFora = async () => {
+      throw new Error("HTTP 403");
+    };
+    const a = await b3.cadastroDoDia("2026-12-04", { baixarArquivo: async (_n, d) => `csv de ${d}`, baixarBVBG: bvbgOk });
+    conferir(a.fonte.startsWith("UP2DATA") && a.data === "2026-12-04" && a.avisos.length === 0, "se a B3 voltar a publicar, o cadastro do dia no UP2DATA vem primeiro");
+    const b = await b3.cadastroDoDia("2026-12-04", { baixarArquivo: up2dataSo12, baixarBVBG: bvbgOk });
+    conferir(b.fonte.startsWith("BVBG.028") && b.data === "2026-12-04" && b.cadastro instanceof Map && b.avisos.length === 0, "sem cadastro no UP2DATA (400), o BVBG.028 do mesmo dia, sem aviso");
+    const c = await b3.cadastroDoDia("2026-12-04", { baixarArquivo: up2dataSo12, baixarBVBG: bvbgFora });
+    conferir(c.fonte.startsWith("UP2DATA") && c.data === "2026-11-12" && c.recuo === 15, `sem as duas fontes do dia, o cadastro mais recente do UP2DATA (${c.data}, ${c.recuo} dias úteis)`);
+    conferir(c.avisos.length === 1 && /BVBG\.028/.test(c.avisos[0]), "…e a queda para ele é avisada");
+    let chamadasBVBG = 0;
+    const bvbgLentoUmaVez = async (d) => {
+      if (++chamadasBVBG === 1) throw new Error("The operation was aborted due to timeout");
+      return new Map([["DI1F27", "2027-01-04"], ["_dia", d]]);
+    };
+    const e = await b3.cadastroDoDia("2026-12-04", { baixarArquivo: up2dataSo12, baixarBVBG: bvbgLentoUmaVez });
+    conferir(e.fonte.startsWith("BVBG.028") && chamadasBVBG === 2 && /tentativa 2/.test(e.avisos[0] || ""), "uma lentidão do BVBG.028 ganha uma segunda tentativa antes do cadastro velho");
+  }
+
   // Cabeçalho ausente tem de ESTOURAR com o que recebeu, não devolver vazio.
   let gritou = false;
   try {
@@ -1099,12 +1273,25 @@ conferir(!!limite, `tolerância a fonte fora do ar declarada (${limite} dias)`);
 // de adivinhar uma distância em caracteres — o primeiro palpite deu 700 e o
 // exit(0) estava logo depois disso, reprovando um código correto.
 const catchFonte = coletor.slice(coletor.indexOf("} catch (erro) {"), coletor.indexOf("// ---------- 2."));
-conferir(/process\.exit\(0\)/.test(catchFonte), "fonte inalcançável dentro do limite sai com sucesso");
+// A saída de sucesso é process.exit() SEM argumento: ela respeita o
+// process.exitCode que a seção da B3 marca quando um contrato chega sem
+// vencimento. Um exit(0) explícito apagaria esse alarme no dia da queda.
+conferir(/process\.exit\(\)/.test(catchFonte), "fonte inalcançável dentro do limite sai sem forçar código (respeita o alarme da B3)");
+conferir(!/process\.exit\(0\)/.test(catchFonte), "nenhum exit(0) explícito que apague o alarme de vencimento desconhecido");
 conferir(/process\.exit\(1\)/.test(catchFonte), "fonte inalcançável além do limite ainda reprova");
 conferir(
-  catchFonte.indexOf("process.exit(1)") < catchFonte.indexOf("process.exit(0)"),
+  catchFonte.indexOf("process.exit(1)") < catchFonte.indexOf("process.exit()"),
   "reprova só quando passa do limite; o sucesso é o caminho de saída"
 );
+// CONTRATO SEM VENCIMENTO REPROVA O JOB (decisão de 05/12/2026), por
+// exitCode e não por exit: a coleta do Tesouro ainda roda depois.
+{
+  const i = coletor.indexOf("if (leitura.semVencimento?.length)");
+  const trecho = i >= 0 ? coletor.slice(i, coletor.indexOf("process.exitCode = 1", i) + 30) : "";
+  conferir(/process\.exitCode = 1/.test(trecho) && trecho.length < 900, "contrato negociado sem vencimento deixa o job vermelho");
+  conferir(!/process\.exit\(/.test(trecho), "…por exitCode, sem abortar a coleta do Tesouro");
+  conferir(i >= 0 && i < coletor.indexOf("// ---------- 1."), "o alarme fica na seção da B3, antes do Tesouro");
+}
 conferir(
   /series\.size === 0\) \{[\s\S]{0,200}?process\.exit\(1\)/.test(coletor),
   "formato irreconhecível continua fatal, sem tolerância"

@@ -109,6 +109,42 @@ try {
   if (leitura.incoerentes.length) {
     console.warn(`B3 ATENÇÃO: ${leitura.incoerentes.length} contratos com letra do mês fora do vencimento: ${leitura.incoerentes.slice(0, 5).join(", ")}`);
   }
+  // DE ONDE VEIO O VENCIMENTO. Desde 13/11/2026 a B3 não publica o cadastro
+  // no UP2DATA; o provider tenta o cadastro do dia, depois o BVBG.028 do dia
+  // (Pesquisa por Pregão) e só por último o cadastro mais recente do UP2DATA
+  // (ver cadastroDoDia em providers/b3.js). A fonte não muda o número — as
+  // duas concordaram 150/150 —, mas o log diz qual foi, e cada queda de uma
+  // para a seguinte é avisada.
+  if (leitura.cadastro) {
+    const c = leitura.cadastro;
+    console.log(`B3: vencimentos de ${c.fonte} de ${c.data}` + (c.recuo ? ` (${c.recuo} dia(s) útil(eis) antes do pregão)` : ""));
+    for (const a of c.avisos || []) console.warn(`B3 ATENÇÃO: ${a}`);
+  }
+  // Contrato negociado SEM vencimento em nenhuma das fontes — na prática, só
+  // acontece se as duas fontes do dia falharem e o cadastro velho não
+  // conhecer um contrato listado depois dele. Fica fora da curva — sem
+  // vencimento não há ponto, e a data não se deduz da letra.
+  //
+  // E ISSO REPROVA O JOB. Decisão do dono do repositório em 05/12/2026: um
+  // contrato negociado sem vencimento conhecido é evento importante e não
+  // pode passar despercebido — um aviso no log de um job verde é exatamente o
+  // que ninguém lê. O e-mail de falha do GitHub é o alarme deste repositório.
+  //
+  // Por exitCode, e NÃO por process.exit(1) aqui: sair agora derrubaria a
+  // coleta do Tesouro logo abaixo, que é o erro de uma fonte levar a outra.
+  // O resto (DI1, FRC e DAP com vencimento) é gravado normalmente; o job só
+  // termina vermelho. Vale também no --dry-run: é nele que código novo é
+  // conferido contra o arquivo real, e um vértice sumindo ali é o sinal.
+  // Para isso, a saída tolerante do Tesouro mais abaixo usa process.exit()
+  // sem argumento, que respeita este código em vez de forçar 0.
+  if (leitura.semVencimento?.length) {
+    console.error(
+      `\nB3 VENCIMENTO DESCONHECIDO: ${leitura.semVencimento.length} contrato(s) negociado(s) com taxa e SEM vencimento ` +
+        `em ${leitura.cadastro?.fonte ?? "?"} de ${leitura.cadastro?.data ?? "?"}: ${leitura.semVencimento.join(", ")}. ` +
+        "Ficam FORA da curva. Ver os avisos de fonte acima e o CLAUDE.md, \"B3 stopped publishing the registry\"."
+    );
+    process.exitCode = 1;
+  }
   if (pior == null || comparados < 2) {
     console.warn("B3 ATENÇÃO: não deu para conferir o bootstrap — nada gravado em futuros.json");
   } else {
@@ -344,7 +380,10 @@ try {
     `AVISO: nada gravado nesta execução. Dentro do limite de ${LIMITE_DIAS_FONTE_FORA} dias, ` +
       `então saindo com sucesso — a próxima janela tenta de novo em ~3 horas.`
   );
-  process.exit(0);
+  // SEM ARGUMENTO, de propósito: sai com process.exitCode, que é 0 a não ser
+  // que a seção da B3 lá em cima tenha marcado contrato sem vencimento. Um
+  // exit(0) explícito apagaria esse alarme justo no dia em que o Tesouro cai.
+  process.exit();
 }
 
 console.log(
