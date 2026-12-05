@@ -1,6 +1,6 @@
 # Painel — Tesouro Tracker
 
-Retrato gerado automaticamente em 2026-12-05T02:31:27.039Z.
+Retrato gerado automaticamente em 2026-12-05T09:39:08.230Z.
 
 ## Acompanhados de perto
 
@@ -16,7 +16,7 @@ Retrato gerado automaticamente em 2026-12-05T02:31:27.039Z.
 | Indicador | Valor | 12 meses | 1 semana | Data |
 | --- | ---: | ---: | ---: | --- |
 | IPCA (acum. 12m) | 4.63% | — | — | 01/10/2026 |
-| Ibovespa | 170284 pts | 3.54% | -3.56% | 04/12/2026 |
+| Ibovespa | 170285 pts | 3.54% | -3.56% | 04/12/2026 |
 | EUR/BRL | 6.1728 | -0.14% | 1.78% | 04/12/2026 |
 | USD/BRL | 5.6934 | 7.52% | 2.71% | 04/12/2026 |
 | CDI | 13.65% a.a. | — | — | 03/12/2026 |
