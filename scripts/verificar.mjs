@@ -419,6 +419,102 @@ console.log("\ncurvas de futuros da B3 (DI1 e cupom cambial)");
     conferir(/nenhum publicado nos 3 dias úteis/.test(teto || ""), "sem cadastro nenhum dentro do teto, falha dizendo quanto procurou");
   }
 
+  // O BVBG.028 (Pesquisa por Pregão), a segunda fonte do vencimento. Trecho
+  // com a estrutura REAL do arquivo de 04/12/2026 (XprtnDt antes do TckrSymb,
+  // dentro do <FutrCtrctsInf>), mais uma opção, que não é futuro e não pode
+  // entrar. Cortado em pedaços no MEIO das tags: o arquivo real tem 400 MB e
+  // é lido em fluxo.
+  {
+    const { deflateRawSync } = await import("node:zlib");
+    const inst = (dt, tk, venc) =>
+      `<BizGrp><Document><Instrm><RptParams><RptDtAndTm> <Dt>${dt}</Dt> </RptDtAndTm></RptParams>` +
+      `<InstrmInf> <FutrCtrctsInf> <SctyCtgy>0</SctyCtgy> <XprtnDt>${venc}</XprtnDt> <TckrSymb>${tk}</TckrSymb> ` +
+      `<XprtnCd>${tk.slice(3)}</XprtnCd> <TradgEndDt>2026-12-30</TradgEndDt> </FutrCtrctsInf> </InstrmInf></Instrm></Document></BizGrp>`;
+    const opcao = `<BizGrp><Instrm><InstrmInf><OptnOnEqtsInf><XprtnDt>2027-01-15</XprtnDt><TckrSymb>PETRA30</TckrSymb></OptnOnEqtsInf></InstrmInf></Instrm></BizGrp>`;
+    const xml = "<?xml?>" + inst("2026-12-04", "DI1F27", "2027-01-04") + opcao + inst("2026-12-04", "DAPK35", "2035-05-15") + inst("2026-12-04", "FRCF27", "2027-01-04");
+    const pedacos = [];
+    for (let i = 0; i < xml.length; i += 37) pedacos.push(xml.slice(i, i + 37));
+    const lido = await b3.vencimentosDoBVBG(pedacos);
+    conferir(
+      lido.vencimentos.get("DI1F27") === "2027-01-04" && lido.vencimentos.get("DAPK35") === "2035-05-15" && lido.vencimentos.get("FRCF27") === "2027-01-04",
+      "BVBG.028: vencimento lido DENTRO do bloco do futuro, com o XML cortado no meio das tags"
+    );
+    conferir(!lido.vencimentos.has("PETRA30") && lido.blocos === 3, `BVBG.028: só blocos de futuro entram (${lido.blocos}), a opção não`);
+    conferir(lido.datasRef.size === 1 && lido.datasRef.has("2026-12-04"), "BVBG.028: a data de referência sai de dentro do arquivo");
+    const duplo = await b3.vencimentosDoBVBG([xml, inst("2026-12-04", "DI1F27", "2027-07-01")]);
+    conferir(duplo.conflitos.length === 1, "BVBG.028: o mesmo ticker com dois vencimentos é conflito, não sobrescreve");
+
+    // Zip dentro de zip, como a B3 entrega, montado aqui sem dependência.
+    const zip = (entradas) => {
+      const partes = [];
+      const central = [];
+      let off = 0;
+      for (const { nome, dados, comprimir } of entradas) {
+        const n = Buffer.from(nome);
+        const comp = comprimir ? deflateRawSync(dados) : Buffer.from(dados);
+        const local = Buffer.alloc(30);
+        local.writeUInt32LE(0x04034b50, 0);
+        local.writeUInt16LE(comprimir ? 8 : 0, 8);
+        local.writeUInt32LE(comp.length, 18);
+        local.writeUInt32LE(dados.length, 22);
+        local.writeUInt16LE(n.length, 26);
+        const cd = Buffer.alloc(46);
+        cd.writeUInt32LE(0x02014b50, 0);
+        cd.writeUInt16LE(comprimir ? 8 : 0, 10);
+        cd.writeUInt32LE(comp.length, 20);
+        cd.writeUInt32LE(dados.length, 24);
+        cd.writeUInt16LE(n.length, 28);
+        cd.writeUInt32LE(off, 42);
+        partes.push(local, n, comp);
+        central.push(cd, n);
+        off += 30 + n.length + comp.length;
+      }
+      const cdBuf = Buffer.concat(central);
+      const eocd = Buffer.alloc(22);
+      eocd.writeUInt32LE(0x06054b50, 0);
+      eocd.writeUInt16LE(entradas.length, 8);
+      eocd.writeUInt16LE(entradas.length, 10);
+      eocd.writeUInt32LE(cdBuf.length, 12);
+      eocd.writeUInt32LE(off, 16);
+      return new Uint8Array(Buffer.concat([...partes, cdBuf, eocd]));
+    };
+    const interno = zip([{ nome: "BVBG.028.02_TESTE.xml", dados: Buffer.from(xml), comprimir: true }]);
+    const externo = zip([{ nome: "IN261204.zip", dados: Buffer.from(interno), comprimir: false }]);
+    const entradas = b3.entradasDoZip(externo);
+    conferir(entradas.length === 1 && entradas[0].nome === "IN261204.zip/BVBG.028.02_TESTE.xml", `zip dentro de zip é aberto (${entradas.map((e) => e.nome).join(", ")})`);
+    const doZip = await b3.vencimentosDoBVBG(b3.textoDaEntrada(entradas[0]));
+    conferir(doZip.vencimentos.get("DAPK35") === "2035-05-15", "o XML comprimido é lido em fluxo até o fim");
+
+    // O Map do BVBG serve de cadastro para a extração, igual ao CSV.
+    const r = b3.extrairContratos(negocios, new Map([...lido.vencimentos, ["DI1F28", "2028-01-03"], ["DDIX26", "2026-11-03"], ["DDIZ26", "2026-12-01"], ["DDIF27", "2027-01-04"], ["FRCZ26", "2026-12-01"]]));
+    conferir(r.contratos.length === 7 && r.semVencimento.length === 0, "o vencimento do BVBG.028 alimenta a extração como o CSV do UP2DATA");
+  }
+
+  // A ORDEM DAS FONTES do vencimento (cadastroDoDia), com fontes de mentira:
+  // UP2DATA do dia > BVBG.028 do dia > cadastro mais recente do UP2DATA.
+  {
+    const r400 = () => {
+      const e = new Error("HTTP 400 ao pedir o token");
+      e.status = 400;
+      return e;
+    };
+    const up2dataSo12 = async (_n, d) => {
+      if (d > "2026-11-12") throw r400();
+      return `csv de ${d}`;
+    };
+    const bvbgOk = async (d) => new Map([["DI1F27", "2027-01-04"], ["_dia", d]]);
+    const bvbgFora = async () => {
+      throw new Error("HTTP 403");
+    };
+    const a = await b3.cadastroDoDia("2026-12-04", { baixarArquivo: async (_n, d) => `csv de ${d}`, baixarBVBG: bvbgOk });
+    conferir(a.fonte.startsWith("UP2DATA") && a.data === "2026-12-04" && a.avisos.length === 0, "se a B3 voltar a publicar, o cadastro do dia no UP2DATA vem primeiro");
+    const b = await b3.cadastroDoDia("2026-12-04", { baixarArquivo: up2dataSo12, baixarBVBG: bvbgOk });
+    conferir(b.fonte.startsWith("BVBG.028") && b.data === "2026-12-04" && b.cadastro instanceof Map && b.avisos.length === 0, "sem cadastro no UP2DATA (400), o BVBG.028 do mesmo dia, sem aviso");
+    const c = await b3.cadastroDoDia("2026-12-04", { baixarArquivo: up2dataSo12, baixarBVBG: bvbgFora });
+    conferir(c.fonte.startsWith("UP2DATA") && c.data === "2026-11-12" && c.recuo === 15, `sem as duas fontes do dia, o cadastro mais recente do UP2DATA (${c.data}, ${c.recuo} dias úteis)`);
+    conferir(c.avisos.length === 1 && /BVBG\.028/.test(c.avisos[0]), "…e a queda para ele é avisada");
+  }
+
   // Cabeçalho ausente tem de ESTOURAR com o que recebeu, não devolver vazio.
   let gritou = false;
   try {
