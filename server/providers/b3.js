@@ -484,10 +484,11 @@ export async function cadastroMaisRecente(dataISO, { limiteMs = 60000, recuoMax 
 // 9): o cadastro que sumiu do UP2DATA continua sendo publicado TODO DIA pela
 // B3 na "Pesquisa por Pregão" de b3.com.br, como "Cadastro de instrumentos
 // BVBG.028.02". É um zip (IN<AAMMDD>.zip) com outro zip dentro e, nele, dois
-// XML de ~400 MB cada. Cada futuro é um bloco <FutrCtrctsInf> com o
-// <XprtnDt> e o <TckrSymb> lado a lado:
+// XML de ~400 MB cada. Cada instrumento é um bloco <InstrmInf> com o
+// <XprtnDt> e o <TckrSymb> lado a lado, dentro de um filho que muda com o
+// tipo (FutrCtrctsInf para o DI1, outro para o FRC):
 //
-//   <FutrCtrctsInf> … <XprtnDt>2027-01-04</XprtnDt> <TckrSymb>DI1F27</TckrSymb> …
+//   <InstrmInf> <FutrCtrctsInf> … <XprtnDt>2027-01-04</XprtnDt> <TckrSymb>DI1F27</TckrSymb> …
 //
 // Conferido contra o cadastro do UP2DATA: 150 de 150 contratos DI1/DDI/FRC/
 // DAP com o MESMO vencimento em 12/11 (0 diferentes), e o de 04/12 cobriu os
@@ -563,8 +564,13 @@ export async function vencimentosDoBVBG(pedacos) {
   const vencimentos = new Map();
   const conflitos = [];
   const datasRef = new Set();
-  const ABRE = "<FutrCtrctsInf>";
-  const FECHA = "</FutrCtrctsInf>";
+  // O BLOCO É O <InstrmInf>, não o <FutrCtrctsInf>. Cada instrumento tem um
+  // <InstrmInf> com UM filho cujo nome depende do tipo — e o FRC não é
+  // FutrCtrctsInf: a primeira versão, que lia só esse, deixou os 41 FRC sem
+  // vencimento no primeiro dry-run (05/12/2026), e o alarme de vencimento
+  // desconhecido reprovou o job, que é para isso que ele existe.
+  const ABRE = "<InstrmInf>";
+  const FECHA = "</InstrmInf>";
   let resto = "";
   let blocos = 0;
   for await (const pedaco of pedacos) {

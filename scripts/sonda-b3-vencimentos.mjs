@@ -150,6 +150,9 @@ console.log(`  o cadastro voltou? ${[...catalogo.keys()].includes("InstrumentsCo
 console.log(`\n=== 2. algum arquivo publicado traz data de vencimento? (${RECENTE}) ===`);
 for (const [base, { subcanal }] of catalogo) {
   if (base === "TradeInformationConsolidatedFile" || base === "InstrumentsConsolidatedFile") continue;
+  // HistoricoRF são séries históricas de renda fixa de balcão, sem data de
+  // pregão (dateTime 9999-12-31) — medido na primeira passagem, nenhum serve.
+  if (subcanal === "HistoricoRF") continue;
   try {
     const a = await baixarUp2data(base, RECENTE);
     if (a.erro) {
@@ -318,6 +321,52 @@ for (const [rotulo, data] of [["controle", CONTROLE], ["recente", RECENTE]]) {
     }
   } catch (e) {
     console.log(`  ERRO ${e.message}`);
+  }
+}
+
+// ---------- 4. rodada 9b: o CÓDIGO DO PROVIDER contra o cadastro de verdade ----------
+// O primeiro dry-run com o BVBG.028 deixou os 41 FRC sem vencimento: o
+// provider lia só blocos <FutrCtrctsInf>, e o FRC é outro tipo de bloco.
+// Agora o provider lê o <InstrmInf> inteiro. Esta seção (a) mostra o bloco
+// REAL de um FRC, e (b) roda o lerBVBG do provider — não uma cópia — contra o
+// cadastro do UP2DATA de 12/11 e contra os negociados de hoje.
+console.log("\n=== 4. o lerBVBG do provider contra o cadastro de verdade ===");
+const b3 = await import("../server/providers/b3.js");
+try {
+  const r = await buscar(`https://www.b3.com.br/pesquisapregao/download?filelist=IN${aammdd(RECENTE)}.zip,`);
+  const xmls = b3.entradasDoZip(r.bytes).filter((e) => /\.xml$/i.test(e.nome));
+  let janela = "";
+  let achou = null;
+  for await (const p of b3.textoDaEntrada(xmls[0])) {
+    janela = (janela + p).slice(-200000);
+    const i = janela.indexOf("<TckrSymb>FRCF28</TckrSymb>");
+    if (i >= 0) {
+      achou = janela.slice(Math.max(0, i - 1800), i + 1200);
+      break;
+    }
+  }
+  console.log(`  bloco real do FRCF28: ${achou ? curto(achou, 3000) : "(não achado no primeiro XML)"}`);
+} catch (e) {
+  console.log(`  amostra do FRC falhou: ${e.message}`);
+}
+for (const [rotulo, data] of [["controle", CONTROLE], ["recente", RECENTE]]) {
+  try {
+    const t0 = Date.now();
+    const mapa = await b3.lerBVBG(data);
+    const alvo = new Map([...mapa].filter(([t]) => ALVO.test(t)));
+    console.log(`  lerBVBG(${data}) [${rotulo}]: ${mapa.size} instrumentos com vencimento, ${alvo.size} DI1/DDI/FRC/DAP · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    concordancia(alvo, "contra o cadastro UP2DATA de " + CONTROLE);
+    const porAtivo = (f) => ["DI1", "DDI", "FRC", "DAP"].map((x) => `${x} ${f(x)}`).join(" · ");
+    console.log(`      por ativo: ${porAtivo((x) => [...alvo.keys()].filter((t) => t.startsWith(x)).length)}`);
+    if (rotulo === "controle") {
+      const faltam = [...cadastroCtl.keys()].filter((t) => !alvo.has(t));
+      console.log(`      do cadastro UP2DATA e fora do lerBVBG: ${faltam.join(", ") || "(nenhum)"}`);
+    } else {
+      const faltam = [...negociadosHoje].filter((t) => !alvo.has(t));
+      console.log(`      cobertura dos negociados hoje: ${negociadosHoje.size - faltam.length}/${negociadosHoje.size}${faltam.length ? " · faltam " + faltam.join(", ") : ""}`);
+    }
+  } catch (e) {
+    console.log(`  lerBVBG(${data}) falhou: ${e.message}`);
   }
 }
 
