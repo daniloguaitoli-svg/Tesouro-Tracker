@@ -69,6 +69,13 @@ jobs:
           curl -sSL -A "Mozilla/5.0" -o up2data-status.html "https://up2data.b3.com.br/status?lang=pt-BR" || true
           ls -la
           file * || true
+          # O texto dos comunicados vai para o LOG: o artefato não é alcançável
+          # de todo ambiente que lê o resultado. pypdf só no runner.
+          pip install --quiet pypdf || true
+          for f in CE-035-2026.pdf CE-052-2026.pdf; do
+            echo "===== $f ====="
+            python3 -c "import sys,pypdf; r=pypdf.PdfReader(sys.argv[1]); print('\n'.join(p.extract_text() or '' for p in r.pages))" "$f" || true
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: comunicados-b3
