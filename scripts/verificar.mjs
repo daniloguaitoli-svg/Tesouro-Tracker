@@ -1164,12 +1164,25 @@ conferir(!!limite, `tolerância a fonte fora do ar declarada (${limite} dias)`);
 // de adivinhar uma distância em caracteres — o primeiro palpite deu 700 e o
 // exit(0) estava logo depois disso, reprovando um código correto.
 const catchFonte = coletor.slice(coletor.indexOf("} catch (erro) {"), coletor.indexOf("// ---------- 2."));
-conferir(/process\.exit\(0\)/.test(catchFonte), "fonte inalcançável dentro do limite sai com sucesso");
+// A saída de sucesso é process.exit() SEM argumento: ela respeita o
+// process.exitCode que a seção da B3 marca quando um contrato chega sem
+// vencimento. Um exit(0) explícito apagaria esse alarme no dia da queda.
+conferir(/process\.exit\(\)/.test(catchFonte), "fonte inalcançável dentro do limite sai sem forçar código (respeita o alarme da B3)");
+conferir(!/process\.exit\(0\)/.test(catchFonte), "nenhum exit(0) explícito que apague o alarme de vencimento desconhecido");
 conferir(/process\.exit\(1\)/.test(catchFonte), "fonte inalcançável além do limite ainda reprova");
 conferir(
-  catchFonte.indexOf("process.exit(1)") < catchFonte.indexOf("process.exit(0)"),
+  catchFonte.indexOf("process.exit(1)") < catchFonte.indexOf("process.exit()"),
   "reprova só quando passa do limite; o sucesso é o caminho de saída"
 );
+// CONTRATO SEM VENCIMENTO REPROVA O JOB (decisão de 05/12/2026), por
+// exitCode e não por exit: a coleta do Tesouro ainda roda depois.
+{
+  const i = coletor.indexOf("if (leitura.semVencimento?.length)");
+  const trecho = i >= 0 ? coletor.slice(i, coletor.indexOf("process.exitCode = 1", i) + 30) : "";
+  conferir(/process\.exitCode = 1/.test(trecho) && trecho.length < 900, "contrato negociado sem vencimento deixa o job vermelho");
+  conferir(!/process\.exit\(/.test(trecho), "…por exitCode, sem abortar a coleta do Tesouro");
+  conferir(i >= 0 && i < coletor.indexOf("// ---------- 1."), "o alarme fica na seção da B3, antes do Tesouro");
+}
 conferir(
   /series\.size === 0\) \{[\s\S]{0,200}?process\.exit\(1\)/.test(coletor),
   "formato irreconhecível continua fatal, sem tolerância"

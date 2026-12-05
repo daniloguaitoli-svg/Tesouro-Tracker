@@ -119,12 +119,28 @@ try {
   }
   // O que esse cadastro velho NÃO cobre: contrato listado depois dele. Fica
   // fora da curva — sem vencimento não há ponto, e a data não se deduz da
-  // letra —, mas não some calado.
+  // letra.
+  //
+  // E ISSO REPROVA O JOB. Decisão do dono do repositório em 05/12/2026: um
+  // contrato negociado sem vencimento conhecido é evento importante e não
+  // pode passar despercebido — um aviso no log de um job verde é exatamente o
+  // que ninguém lê. O e-mail de falha do GitHub é o alarme deste repositório.
+  //
+  // Por exitCode, e NÃO por process.exit(1) aqui: sair agora derrubaria a
+  // coleta do Tesouro logo abaixo, que é o erro de uma fonte levar a outra.
+  // O resto (DI1, FRC e DAP com vencimento) é gravado normalmente; o job só
+  // termina vermelho. Vale também no --dry-run: é nele que código novo é
+  // conferido contra o arquivo real, e um vértice sumindo ali é o sinal.
+  // Para isso, a saída tolerante do Tesouro mais abaixo usa process.exit()
+  // sem argumento, que respeita este código em vez de forçar 0.
   if (leitura.semVencimento?.length) {
-    console.warn(
-      `B3 ATENÇÃO: ${leitura.semVencimento.length} contrato(s) com taxa e sem vencimento no cadastro de ${leitura.cadastro?.data ?? "?"}, ` +
-        `fora da curva: ${leitura.semVencimento.slice(0, 10).join(", ")}`
+    console.error(
+      `\nB3 VENCIMENTO DESCONHECIDO: ${leitura.semVencimento.length} contrato(s) negociado(s) com taxa e SEM vencimento ` +
+        `no cadastro de ${leitura.cadastro?.data ?? "?"}: ${leitura.semVencimento.join(", ")}. ` +
+        "Ficam FORA da curva. Provável contrato listado depois desse cadastro — a B3 não publica o " +
+        "InstrumentsConsolidatedFile desde 13/11/2026. Ver CLAUDE.md, \"B3 stopped publishing the registry\"."
     );
+    process.exitCode = 1;
   }
   if (pior == null || comparados < 2) {
     console.warn("B3 ATENÇÃO: não deu para conferir o bootstrap — nada gravado em futuros.json");
@@ -361,7 +377,10 @@ try {
     `AVISO: nada gravado nesta execução. Dentro do limite de ${LIMITE_DIAS_FONTE_FORA} dias, ` +
       `então saindo com sucesso — a próxima janela tenta de novo em ~3 horas.`
   );
-  process.exit(0);
+  // SEM ARGUMENTO, de propósito: sai com process.exitCode, que é 0 a não ser
+  // que a seção da B3 lá em cima tenha marcado contrato sem vencimento. Um
+  // exit(0) explícito apagaria esse alarme justo no dia em que o Tesouro cai.
+  process.exit();
 }
 
 console.log(
