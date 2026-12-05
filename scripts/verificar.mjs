@@ -496,6 +496,25 @@ console.log("\ncurvas de futuros da B3 (DI1 e cupom cambial)");
     conferir(r.contratos.length === 7 && r.semVencimento.length === 0, "o vencimento do BVBG.028 alimenta a extração como o CSV do UP2DATA");
   }
 
+  // O PEDIDO DE PREENCHIMENTO (PREENCHER_FUTUROS): dias úteis do intervalo,
+  // pontas incluídas; pedido mal escrito é recusado, nunca reinterpretado.
+  {
+    const lacuna = b3.diasParaPreencher("2026-11-13:2026-12-03");
+    conferir(lacuna.length === 14 && lacuna[0] === "2026-11-13" && lacuna[13] === "2026-12-03", `a lacuna de 13/11 a 03/12/2026 são 14 pregões (${lacuna.length})`);
+    conferir(!lacuna.includes("2026-11-20") && !lacuna.includes("2026-11-15"), "feriado (20/11) e fim de semana ficam fora");
+    conferir(b3.diasParaPreencher("2026-12-03").join() === "2026-12-03" && b3.diasParaPreencher("").length === 0, "uma data só vale; vazio é nenhum dia");
+    const recusa = (t) => {
+      try {
+        b3.diasParaPreencher(t);
+        return false;
+      } catch {
+        return true;
+      }
+    };
+    conferir(recusa("03/12/2026") && recusa("2026-12-03:2026-11-13") && recusa("2026-02-30"), "formato errado, intervalo invertido e data inexistente são recusados");
+    conferir(recusa("2025-01-01:2026-12-31"), `intervalo de mais de ${b3.MAX_DIAS_PREENCHIMENTO} pregões é recusado`);
+  }
+
   // A ORDEM DAS FONTES do vencimento (cadastroDoDia), com fontes de mentira:
   // UP2DATA do dia > BVBG.028 do dia > cadastro mais recente do UP2DATA.
   {
@@ -771,6 +790,11 @@ console.log("\nacumulação de dados/futuros.json");
   conferir(Object.keys(dia2.contratos.DI1F27.serie).length === 2, "segunda coleta ACRESCENTA o dia, não substitui a série");
   conferir(dia2.desde === "2026-10-23", "desde continua apontando para a primeira coleta");
   conferir(dia2.ultimaColeta === "2026-10-26", "ultimaColeta anda com a coleta nova");
+  // O PREENCHIMENTO DE LACUNA funde um dia ANTERIOR à última coleta: a série
+  // ganha o dia, mas ultimaColeta não anda para trás.
+  const lacuna = montarFuturos({ anterior: dia2, leitura: leitura("2026-10-24"), agora: "D" });
+  conferir(Object.keys(lacuna.contratos.DI1F27.serie).sort().join(",") === "2026-10-23,2026-10-24,2026-10-26", "dia de lacuna entra no meio da série, em ordem");
+  conferir(lacuna.ultimaColeta === "2026-10-26", "fundir um dia antigo não faz ultimaColeta andar para trás");
 
   // Repetir o mesmo dia tem de ser idempotente: o job roda cinco vezes por dia.
   const repetido = montarFuturos({ anterior: dia2, leitura: leitura("2026-10-26"), agora: "C" });

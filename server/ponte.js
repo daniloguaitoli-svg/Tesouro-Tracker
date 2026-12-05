@@ -146,7 +146,14 @@ export function montarHistorico({ ordenados, agora, urlCsv, desde }) {
 // como história — exatamente como os títulos vencidos seguem em
 // historico.json.
 export function montarFuturos({ anterior, leitura, agora }) {
-  const contratos = { ...(anterior?.contratos || {}) };
+  // Cópia de CADA contrato, não só da lista: com a cópia rasa, `atual` era o
+  // mesmo objeto do arquivo anterior e fundir um dia alterava o `anterior` em
+  // memória. Inofensivo enquanto cada chamada substituía a anterior; o
+  // preenchimento de lacuna (vários dias numa execução) e o verificar
+  // tornaram isso visível.
+  const contratos = Object.fromEntries(
+    Object.entries(anterior?.contratos || {}).map(([k, c]) => [k, { ...c, serie: { ...c.serie } }])
+  );
 
   const guardar = (lista, ativo, campoPu) => {
     for (const p of lista) {
@@ -184,7 +191,11 @@ export function montarFuturos({ anterior, leitura, agora }) {
     atualizadoEm: agora,
     fonte: "B3 — arquivo público UP2DATA (TradeInformationConsolidated + InstrumentsConsolidated)",
     desde: [...datas].sort()[0] || leitura.data,
-    ultimaColeta: leitura.data,
+    // A MAIS NOVA entre a anterior e esta, e não simplesmente esta: o
+    // preenchimento de lacuna (PREENCHER_FUTUROS no coletor) entra com datas
+    // ANTERIORES à última coleta, e não pode fazer o arquivo dizer que a
+    // coleta mais recente é de três semanas atrás.
+    ultimaColeta: [anterior?.ultimaColeta, leitura.data].filter(Boolean).sort().pop(),
     convencao:
       "DI1: taxa % a.a. em DIAS ÚTEIS/252, exponencial; PU por 100.000 de nocional. " +
       "DDI e FRC: taxa % a.a. em DIAS CORRIDOS/360, LINEAR. As duas convenções não são intercambiáveis. " +

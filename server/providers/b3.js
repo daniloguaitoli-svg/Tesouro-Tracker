@@ -676,6 +676,34 @@ export async function cadastroDoDia(
   return { cadastro: c.texto, data: c.data, recuo: c.recuo, fonte: "UP2DATA InstrumentsConsolidatedFile", avisos };
 }
 
+// OS DIAS DE UM PREENCHIMENTO DE LACUNA. O coletor normal lê só o último
+// pregão; quando a B3 falha por dias (de 13/11 a 03/12/2026 o cadastro sumiu
+// e futuros.json parou), os pregões do meio ficam de fora para sempre, a não
+// ser que alguém peça. O pedido é PREENCHER_FUTUROS="AAAA-MM-DD:AAAA-MM-DD"
+// (ou uma data só) no botão "rodar agora" do workflow; isto o transforma nos
+// dias úteis do intervalo, inclusive as pontas. Formato errado, intervalo
+// invertido ou longo demais é RECUSADO com erro, nunca adivinhado: um
+// preenchimento é um pedido explícito, e pedido mal escrito não vira outro.
+export const MAX_DIAS_PREENCHIMENTO = 60;
+
+export function diasParaPreencher(texto) {
+  const t = String(texto ?? "").trim();
+  if (!t) return [];
+  const m = t.match(/^(\d{4}-\d{2}-\d{2})(?::(\d{4}-\d{2}-\d{2}))?$/);
+  if (!m) throw new Error(`preenchimento: "${t}" não é AAAA-MM-DD nem AAAA-MM-DD:AAAA-MM-DD`);
+  const [desde, ate = m[1]] = [m[1], m[2]];
+  for (const d of [desde, ate]) {
+    if (new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) !== d) throw new Error(`preenchimento: ${d} não é uma data válida`);
+  }
+  if (ate < desde) throw new Error(`preenchimento: o fim (${ate}) vem antes do início (${desde})`);
+  const dias = [];
+  for (let d = new Date(`${desde}T00:00:00Z`); d.toISOString().slice(0, 10) <= ate; d = new Date(d.getTime() + MS_DIA)) {
+    if (ehDiaUtil(d)) dias.push(d.toISOString().slice(0, 10));
+    if (dias.length > MAX_DIAS_PREENCHIMENTO) throw new Error(`preenchimento: mais de ${MAX_DIAS_PREENCHIMENTO} dias úteis — divida o pedido`);
+  }
+  return dias;
+}
+
 // A leitura completa, para o coletor. Tenta a data pedida e, não achando,
 // recua um dia útil: feriado que o calendário nacional não cobre (greve,
 // fechamento local) deixaria o job vermelho por nada.
