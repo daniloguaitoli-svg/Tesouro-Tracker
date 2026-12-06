@@ -488,6 +488,18 @@ console.log("\ncurvas de futuros da B3 (DI1 e cupom cambial)");
     const externo = zip([{ nome: "IN261204.zip", dados: Buffer.from(interno), comprimir: false }]);
     const entradas = b3.entradasDoZip(externo);
     conferir(entradas.length === 1 && entradas[0].nome === "IN261204.zip/BVBG.028.02_TESTE.xml", `zip dentro de zip é aberto (${entradas.map((e) => e.nome).join(", ")})`);
+    // O LOG DIZ O QUE CHEGOU quando o BVBG.028 não traz XML (06/12/2026 01:45
+    // UTC: "zip sem XML", e nada mais). Três formas possíveis, cada uma tem de
+    // aparecer descrita — e a descrição nunca pode estourar.
+    const vazio = zip([]);
+    conferir(/0 entrada/.test(b3.descreverZip(vazio)), `zip vazio é descrito como vazio (${b3.descreverZip(vazio)})`);
+    const internoVazio = zip([{ nome: "IN261204.zip", dados: Buffer.from(vazio), comprimir: false }]);
+    conferir(/IN261204\.zip .*0 entrada/.test(b3.descreverZip(internoVazio)), `zip com um zip interno vazio diz os dois níveis (${b3.descreverZip(internoVazio)})`);
+    const aviso = zip([{ nome: "IN261204.zip", dados: Buffer.from(zip([{ nome: "LEIAME.txt", dados: Buffer.from("Arquivo indisponível no momento"), comprimir: true }])), comprimir: false }]);
+    conferir(/LEIAME\.txt .*Arquivo indispon/.test(b3.descreverZip(aviso)), "de um arquivo de texto pequeno no lugar do XML, cita o começo");
+    conferir(/^não é zip .*<html>/.test(b3.descreverZip(new TextEncoder().encode("<html>erro</html>"))), "resposta que não é zip é citada, não só medida");
+    conferir(/zip ilegível|não é zip/.test(b3.descreverZip(new Uint8Array([0x50, 0x4b, 0x05, 0x06, 1, 2]))), "zip truncado vira descrição, não exceção");
+    conferir(/descreverZip\(buf\)/.test(await ler("server/providers/b3.js")), "o erro de zip sem XML do lerBVBG usa a descrição");
     const doZip = await b3.vencimentosDoBVBG(b3.textoDaEntrada(entradas[0]));
     conferir(doZip.vencimentos.get("DAPK35") === "2035-05-15", "o XML comprimido é lido em fluxo até o fim");
 

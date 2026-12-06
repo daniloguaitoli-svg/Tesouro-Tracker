@@ -1037,7 +1037,11 @@ The download address is the page's own `filelist` mechanism. What proves the
 file is the right one is its content, not the 200: every instrument carries
 `<RptDtAndTm><Dt>`, and `lerBVBG` **rejects** a file whose date is not the one
 requested. It also rejects a ticker that appears with two different
-maturities. The XML is streamed, block by block (`entradasDoZip`,
+maturities. **A refusal says what arrived** (`descreverZip`): every entry,
+nested zips included, with sizes, and the start of any small non-XML file.
+On 06/12/2026 at 01:45 UTC the 04/12 file came back twice as a "zip sem XML"
+with no further detail, while the same file had arrived whole at 19:22 the
+day before. The fallback to the 12/11 registry kept the data right. The XML is streamed, block by block (`entradasDoZip`,
 `textoDaEntrada`, `vencimentosDoBVBG`; zip read with `node:zlib`, no
 dependency). 400 MB does not fit comfortably in one V8 string. On the runner
 one day took 6 to 29 seconds.

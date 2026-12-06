@@ -541,6 +541,54 @@ export function entradasDoZip(buf, prefixo = "", saida = []) {
   return saida;
 }
 
+// O QUE VEIO DENTRO de um zip, para o log — e não só "zip sem XML". Na coleta
+// de 06/12/2026 às 01:45 UTC o BVBG.028 de 04/12 chegou como zip SEM XML duas
+// vezes (o mesmo arquivo tinha vindo inteiro às 19:22 do dia anterior), e o
+// log não dizia o que havia no lugar. Lista cada entrada, descendo nos zips
+// internos, com o tamanho; de uma entrada pequena que não é XML, cita o
+// começo — é ali que um servidor costuma pôr a mensagem de erro. Nunca lança:
+// é diagnóstico, e um diagnóstico que estoura esconde o erro que veio contar.
+export function descreverZip(buf, nivel = 0) {
+  try {
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    let eocd = -1;
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 70000); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) {
+        eocd = i;
+        break;
+      }
+    }
+    if (eocd < 0) return `não é zip (${buf.length} bytes): ${JSON.stringify(new TextDecoder("latin1").decode(buf.subarray(0, 160)))}`;
+    const n = dv.getUint16(eocd + 10, true);
+    const partes = [];
+    let p = dv.getUint32(eocd + 16, true);
+    for (let k = 0; k < n && k < 20; k++) {
+      const metodo = dv.getUint16(p + 10, true);
+      const tamC = dv.getUint32(p + 20, true);
+      const tamU = dv.getUint32(p + 24, true);
+      const lNome = dv.getUint16(p + 28, true);
+      const lExtra = dv.getUint16(p + 30, true);
+      const lCom = dv.getUint16(p + 32, true);
+      const off = dv.getUint32(p + 42, true);
+      const nome = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + lNome));
+      let item = `${nome} (${tamU} bytes)`;
+      const ini = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+      const comp = buf.subarray(ini, ini + tamC);
+      if ((metodo === 0 || metodo === 8) && (/\.zip$/i.test(nome) ? nivel < 2 : !/\.xml$/i.test(nome) && tamU <= 4096)) {
+        const dados = new Uint8Array(metodo === 8 ? inflateRawSync(comp) : comp);
+        item += /\.zip$/i.test(nome)
+          ? ` → [${descreverZip(dados, nivel + 1)}]`
+          : `: ${JSON.stringify(new TextDecoder("latin1").decode(dados.subarray(0, 200)))}`;
+      }
+      partes.push(item);
+      p += 46 + lNome + lExtra + lCom;
+    }
+    return `zip de ${buf.length} bytes, ${n} entrada(s)${partes.length ? ": " + partes.join("; ") : ""}`;
+  } catch (e) {
+    return `zip ilegível (${buf.length} bytes): ${e.message}`;
+  }
+}
+
 // O texto de uma entrada, em pedaços.
 export async function* textoDaEntrada({ metodo, comp }) {
   const dec = new TextDecoder("utf-8");
@@ -613,11 +661,15 @@ export async function lerBVBG(dataISO, limiteMs = 120000) {
     headers: { "User-Agent": "Mozilla/5.0 (tesouro-tracker)" },
     signal: AbortSignal.timeout(limiteMs),
   });
-  if (!r.ok) throw new Error(`BVBG.028 de ${dataISO}: HTTP ${r.status}`);
+  const tipo = r.headers.get("content-type") || "sem content-type";
+  if (!r.ok) throw new Error(`BVBG.028 de ${dataISO}: HTTP ${r.status} (${tipo})`);
   const buf = new Uint8Array(await r.arrayBuffer());
-  if (buf[0] !== 0x50 || buf[1] !== 0x4b) throw new Error(`BVBG.028 de ${dataISO}: a resposta não é zip (${buf.length} bytes)`);
+  // Os dois erros abaixo dizem O QUE CHEGOU (descreverZip), não só que não
+  // serviu: é o que permite saber, pelo log, se a B3 mandou um zip vazio, um
+  // zip com um aviso dentro ou uma página de erro.
+  if (buf[0] !== 0x50 || buf[1] !== 0x4b) throw new Error(`BVBG.028 de ${dataISO}: a resposta não é zip (${tipo}) — ${descreverZip(buf)}`);
   const xmls = entradasDoZip(buf).filter((e) => /\.xml$/i.test(e.nome));
-  if (!xmls.length) throw new Error(`BVBG.028 de ${dataISO}: zip sem XML`);
+  if (!xmls.length) throw new Error(`BVBG.028 de ${dataISO}: zip sem XML (${tipo}) — ${descreverZip(buf)}`);
   // Os dois XML do dia são lidos como um fluxo só: um ticker repetido entre
   // eles tem de trazer o mesmo vencimento, e isso é conferido.
   async function* todos() {
