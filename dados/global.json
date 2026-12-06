@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-06T01:46:21.413Z",
+ "atualizadoEm": "2026-12-06T19:22:39.138Z",
  "fontes": {
   "fed": "FRED / St. Louis Fed (fredgraph.csv, DFEDTARU + DFEDTARL)",
   "bce": "ECB Data Portal (FM.B.U2.EUR.4F.KR.DFR/MRR_FR.LEV)"
@@ -12,7 +12,7 @@
   "limiteInferior": 3.75,
   "vigenteDesde": "2026-09-17",
   "variacaoPP": 0.25,
-  "data": "2026-12-05",
+  "data": "2026-12-06",
   "fonte": "FRED / St. Louis Fed (DFEDTARU, DFEDTARL)"
  },
  "bce": {
