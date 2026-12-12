@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-11T04:30:14.816Z",
+ "atualizadoEm": "2026-12-12T04:20:00.722Z",
  "nota": "Taxas NOMINAIS (a.a., sem correção pela inflação) — não compare diretamente com as taxas reais do ntnb.json.",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "fontes": {
@@ -16,14 +16,14 @@
    "vencimento": "2027-01-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 0.052,
-   "taxa": 13.53,
-   "taxaCompra": 13.53,
-   "taxaVenda": 13.65,
-   "pu": 992.47,
-   "puCompra": 992.47,
-   "puVenda": 991.9,
+   "taxa": 13.52,
+   "taxaCompra": 13.52,
+   "taxaVenda": 13.64,
+   "pu": 992.97,
+   "puCompra": 992.97,
+   "puVenda": 992.41,
    "duration": {
     "macaulayAnos": 0.052,
     "modificada": 0.045,
@@ -31,7 +31,7 @@
     "variacaoPrecoMais1pp": -0.05,
     "variacaoPrecoMenos1pp": 0.05
    },
-   "pontosNaSerie": 711
+   "pontosNaSerie": 712
   },
   {
    "slug": "prefixado-juros-2027-01-01",
@@ -40,14 +40,14 @@
    "vencimento": "2027-01-01",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 0.052,
-   "taxa": 13.6,
-   "taxaCompra": 13.6,
-   "taxaVenda": 13.72,
-   "pu": 1040.87,
-   "puCompra": 1040.87,
-   "puVenda": 1040.28,
+   "taxa": 13.61,
+   "taxaCompra": 13.61,
+   "taxaVenda": 13.73,
+   "pu": 1041.4,
+   "puCompra": 1041.4,
+   "puVenda": 1040.8,
    "duration": {
     "macaulayAnos": 0.052,
     "modificada": 0.045,
@@ -55,7 +55,7 @@
     "variacaoPrecoMais1pp": -0.05,
     "variacaoPrecoMenos1pp": 0.05
    },
-   "pontosNaSerie": 1979
+   "pontosNaSerie": 1980
   },
   {
    "slug": "prefixado-2028-01-01",
@@ -64,22 +64,22 @@
    "vencimento": "2028-01-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 1.048,
-   "taxa": 13.7,
-   "taxaCompra": 13.7,
-   "taxaVenda": 13.82,
-   "pu": 873.25,
-   "puCompra": 873.25,
-   "puVenda": 871.83,
+   "taxa": 13.63,
+   "taxaCompra": 13.63,
+   "taxaVenda": 13.75,
+   "pu": 874.26,
+   "puCompra": 874.26,
+   "puVenda": 872.85,
    "duration": {
     "macaulayAnos": 1.048,
-    "modificada": 0.921,
-    "convexidade": 1.659,
+    "modificada": 0.922,
+    "convexidade": 1.661,
     "variacaoPrecoMais1pp": -0.91,
     "variacaoPrecoMenos1pp": 0.93
    },
-   "pontosNaSerie": 462
+   "pontosNaSerie": 463
   },
   {
    "slug": "prefixado-2029-01-01",
@@ -88,22 +88,22 @@
    "vencimento": "2029-01-01",
    "comCupom": false,
    "destaque": true,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 2.032,
-   "taxa": 13.97,
-   "taxaCompra": 13.97,
-   "taxaVenda": 14.09,
-   "pu": 765.88,
-   "puCompra": 765.88,
-   "puVenda": 763.84,
+   "taxa": 13.86,
+   "taxaCompra": 13.86,
+   "taxaVenda": 13.98,
+   "pu": 767.79,
+   "puCompra": 767.79,
+   "puVenda": 765.75,
    "duration": {
     "macaulayAnos": 2.032,
-    "modificada": 1.783,
-    "convexidade": 4.742,
+    "modificada": 1.784,
+    "convexidade": 4.751,
     "variacaoPrecoMais1pp": -1.76,
     "variacaoPrecoMenos1pp": 1.81
    },
-   "pontosNaSerie": 1198
+   "pontosNaSerie": 1199
   },
   {
    "slug": "prefixado-juros-2029-01-01",
@@ -112,22 +112,22 @@
    "vencimento": "2029-01-01",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 2.032,
-   "taxa": 13.84,
-   "taxaCompra": 13.84,
-   "taxaVenda": 13.96,
-   "pu": 981.54,
-   "puCompra": 981.54,
-   "puVenda": 979.16,
+   "taxa": 13.74,
+   "taxaCompra": 13.74,
+   "taxaVenda": 13.86,
+   "pu": 983.6,
+   "puCompra": 983.6,
+   "puVenda": 981.23,
    "duration": {
-    "macaulayAnos": 1.802,
-    "modificada": 1.583,
-    "convexidade": 4.126,
+    "macaulayAnos": 1.803,
+    "modificada": 1.585,
+    "convexidade": 4.133,
     "variacaoPrecoMais1pp": -1.56,
-    "variacaoPrecoMenos1pp": 1.6
+    "variacaoPrecoMenos1pp": 1.61
    },
-   "pontosNaSerie": 1979
+   "pontosNaSerie": 1980
   },
   {
    "slug": "prefixado-2031-01-01",
@@ -136,22 +136,22 @@
    "vencimento": "2031-01-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 4.02,
-   "taxa": 14.33,
-   "taxaCompra": 14.33,
-   "taxaVenda": 14.45,
-   "pu": 583.1,
-   "puCompra": 583.1,
-   "puVenda": 580.33,
+   "taxa": 14.28,
+   "taxaCompra": 14.28,
+   "taxaVenda": 14.4,
+   "pu": 584.43,
+   "puCompra": 584.43,
+   "puVenda": 581.66,
    "duration": {
     "macaulayAnos": 4.02,
-    "modificada": 3.516,
-    "convexidade": 15.438,
+    "modificada": 3.518,
+    "convexidade": 15.451,
     "variacaoPrecoMais1pp": -3.44,
     "variacaoPrecoMenos1pp": 3.59
    },
-   "pontosNaSerie": 711
+   "pontosNaSerie": 712
   },
   {
    "slug": "prefixado-juros-2031-01-01",
@@ -160,22 +160,22 @@
    "vencimento": "2031-01-01",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 4.02,
-   "taxa": 14.32,
-   "taxaCompra": 14.32,
-   "taxaVenda": 14.44,
-   "pu": 922.58,
-   "puCompra": 922.58,
-   "puVenda": 918.98,
+   "taxa": 14.26,
+   "taxaCompra": 14.26,
+   "taxaVenda": 14.38,
+   "pu": 924.63,
+   "puCompra": 924.63,
+   "puVenda": 921.02,
    "duration": {
-    "macaulayAnos": 3.209,
-    "modificada": 2.807,
-    "convexidade": 11.651,
+    "macaulayAnos": 3.21,
+    "modificada": 2.809,
+    "convexidade": 11.668,
     "variacaoPrecoMais1pp": -2.75,
     "variacaoPrecoMenos1pp": 2.87
    },
-   "pontosNaSerie": 1702
+   "pontosNaSerie": 1703
   },
   {
    "slug": "prefixado-2032-01-01",
@@ -184,22 +184,22 @@
    "vencimento": "2032-01-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 5.02,
-   "taxa": 14.45,
-   "taxaCompra": 14.45,
-   "taxaVenda": 14.57,
-   "pu": 507.33,
-   "puCompra": 507.33,
-   "puVenda": 504.39,
+   "taxa": 14.41,
+   "taxaCompra": 14.41,
+   "taxaVenda": 14.53,
+   "pu": 508.49,
+   "puCompra": 508.49,
+   "puVenda": 505.55,
    "duration": {
     "macaulayAnos": 5.02,
-    "modificada": 4.386,
-    "convexidade": 23.07,
+    "modificada": 4.388,
+    "convexidade": 23.086,
     "variacaoPrecoMais1pp": -4.27,
     "variacaoPrecoMenos1pp": 4.5
    },
-   "pontosNaSerie": 462
+   "pontosNaSerie": 463
   },
   {
    "slug": "prefixado-juros-2033-01-01",
@@ -208,22 +208,22 @@
    "vencimento": "2033-01-01",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 6.02,
-   "taxa": 14.51,
-   "taxaCompra": 14.51,
-   "taxaVenda": 14.63,
-   "pu": 875.98,
-   "puCompra": 875.98,
-   "puVenda": 871.56,
+   "taxa": 14.49,
+   "taxaCompra": 14.49,
+   "taxaVenda": 14.61,
+   "pu": 877.11,
+   "puCompra": 877.11,
+   "puVenda": 872.69,
    "duration": {
-    "macaulayAnos": 4.308,
-    "modificada": 3.762,
-    "convexidade": 20.969,
+    "macaulayAnos": 4.309,
+    "modificada": 3.763,
+    "convexidade": 20.981,
     "variacaoPrecoMais1pp": -3.66,
     "variacaoPrecoMenos1pp": 3.87
    },
-   "pontosNaSerie": 1198
+   "pontosNaSerie": 1199
   },
   {
    "slug": "prefixado-juros-2035-01-01",
@@ -232,14 +232,14 @@
    "vencimento": "2035-01-01",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 8,
    "taxa": 14.56,
    "taxaCompra": 14.56,
    "taxaVenda": 14.68,
-   "pu": 843.25,
-   "puCompra": 843.25,
-   "puVenda": 838.26,
+   "pu": 843.7,
+   "puCompra": 843.7,
+   "puVenda": 838.72,
    "duration": {
     "macaulayAnos": 5.137,
     "modificada": 4.484,
@@ -247,7 +247,7 @@
     "variacaoPrecoMais1pp": -4.33,
     "variacaoPrecoMenos1pp": 4.64
    },
-   "pontosNaSerie": 709
+   "pontosNaSerie": 710
   },
   {
    "slug": "prefixado-juros-2037-01-01",
@@ -256,22 +256,22 @@
    "vencimento": "2037-01-01",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-09",
+   "data": "2026-12-10",
    "anosAteVencer": 9.992,
-   "taxa": 14.5,
-   "taxaCompra": 14.5,
-   "taxaVenda": 14.62,
-   "pu": 821.57,
-   "puCompra": 821.57,
-   "puVenda": 816.19,
+   "taxa": 14.53,
+   "taxaCompra": 14.53,
+   "taxaVenda": 14.65,
+   "pu": 820.78,
+   "puCompra": 820.78,
+   "puVenda": 815.4,
    "duration": {
-    "macaulayAnos": 5.766,
-    "modificada": 5.036,
-    "convexidade": 40.299,
+    "macaulayAnos": 5.762,
+    "modificada": 5.031,
+    "convexidade": 40.244,
     "variacaoPrecoMais1pp": -4.83,
-    "variacaoPrecoMenos1pp": 5.24
+    "variacaoPrecoMenos1pp": 5.23
    },
-   "pontosNaSerie": 213
+   "pontosNaSerie": 214
   }
  ]
 }
