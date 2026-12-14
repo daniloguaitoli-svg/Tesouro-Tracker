@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-13T03:02:30.484Z",
+ "atualizadoEm": "2026-12-14T02:33:32.628Z",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "sobre": "Retrato da aba Painel do Tesouro Tracker: os vencimentos acompanhados e a moldura macro (IPCA, Ibovespa, câmbio, CDI e Selic).",
  "sobreAcompanhados": "São os vencimentos marcados como destaque no catálogo do repositório. A estrela do app é escolhida por aparelho (localStorage) e o servidor não a conhece — se a seleção do celular for outra, esta lista não a reflete.",
@@ -25,9 +25,9 @@
    "pu": 768.6,
    "data": "2026-12-11",
    "duration": {
-    "macaulayAnos": 2.032,
-    "modificada": 1.785,
-    "convexidade": 4.754,
+    "macaulayAnos": 2.028,
+    "modificada": 1.781,
+    "convexidade": 4.738,
     "variacaoPrecoMais1pp": -1.76,
     "variacaoPrecoMenos1pp": 1.81
    }
@@ -59,11 +59,11 @@
    "pu": 3180.59,
    "data": "2026-12-11",
    "duration": {
-    "macaulayAnos": 5.639,
-    "modificada": 5.244,
-    "convexidade": 32.376,
+    "macaulayAnos": 5.635,
+    "modificada": 5.24,
+    "convexidade": 32.334,
     "variacaoPrecoMais1pp": -5.08,
-    "variacaoPrecoMenos1pp": 5.41
+    "variacaoPrecoMenos1pp": 5.4
    }
   },
   {
@@ -76,20 +76,16 @@
    "pu": 2624.47,
    "data": "2026-12-11",
    "duration": {
-    "macaulayAnos": 8.365,
-    "modificada": 7.784,
-    "convexidade": 67.84,
-    "variacaoPrecoMais1pp": -7.45,
+    "macaulayAnos": 8.361,
+    "modificada": 7.781,
+    "convexidade": 67.779,
+    "variacaoPrecoMais1pp": -7.44,
     "variacaoPrecoMenos1pp": 8.12
    }
   }
  ],
  "moldura": {
-  "ipca": {
-   "acumulado12mPct": 4.82,
-   "ultimoMesPct": 0.36,
-   "data": "2026-11-01"
-  },
+  "ipca": null,
   "ibovespa": {
    "pontos": 165174,
    "var12mPct": 3.76,
@@ -97,29 +93,9 @@
    "var1semPct": -3,
    "data": "2026-12-11"
   },
-  "eurbrl": {
-   "valor": 6.1919,
-   "varDiaPct": 0.14,
-   "var12mPct": -2.9,
-   "var1semPct": 0.31,
-   "data": "2026-12-11"
-  },
-  "usdbrl": {
-   "valor": 5.7407,
-   "varDiaPct": 0.11,
-   "var12mPct": 5.84,
-   "var1semPct": 0.83,
-   "data": "2026-12-11"
-  },
-  "cdi": {
-   "pctAoAno": 13.65,
-   "data": "2026-12-10"
-  },
-  "selic": {
-   "metaPctAoAno": 13.75,
-   "vigenteDesde": "2026-09-17",
-   "ultimaVariacaoPP": -0.25,
-   "data": "2026-12-13"
-  }
+  "eurbrl": null,
+  "usdbrl": null,
+  "cdi": null,
+  "selic": null
  }
 }
