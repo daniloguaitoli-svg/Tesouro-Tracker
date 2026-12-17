@@ -1,25 +1,25 @@
 # Painel — Tesouro Tracker
 
-Retrato gerado automaticamente em 2026-12-17T01:31:41.644Z.
+Retrato gerado automaticamente em 2026-12-17T21:20:21.192Z.
 
 ## Acompanhados de perto
 
 | Vencimento | Título | Taxa | Significa | PU (R$) | Duration | +1 p.p. | Data |
 | --- | --- | ---: | --- | ---: | ---: | ---: | --- |
-| 01/01/2029 | Tesouro Prefixado 2029 | 13.74% | juros nominais ao ano (a inflação do período corre por conta do investidor) | 770.62 | 2.016 a | -1.75% | 15/12/2026 |
-| 01/03/2031 | Tesouro Selic 2031 | 0.11% | ágio/deságio sobre a Selic (não é uma taxa cheia; pode ser negativo) | 20428.31 | — | — | 15/12/2026 |
-| 15/08/2032 | Tesouro IPCA+ 2032 | 7.55% | juros reais ao ano ACIMA do IPCA | 3180.27 | 5.623 a | -5.07% | 15/12/2026 |
-| 15/05/2035 | Tesouro IPCA+ 2035 | 7.51% | juros reais ao ano ACIMA do IPCA | 2616.75 | 8.349 a | -7.43% | 15/12/2026 |
+| 01/01/2029 | Tesouro Prefixado 2029 | 13.71% | juros nominais ao ano (a inflação do período corre por conta do investidor) | 771.42 | 2.016 a | -1.75% | 16/12/2026 |
+| 01/03/2031 | Tesouro Selic 2031 | 0.11% | ágio/deságio sobre a Selic (não é uma taxa cheia; pode ser negativo) | 20439.45 | — | — | 16/12/2026 |
+| 15/08/2032 | Tesouro IPCA+ 2032 | 7.56% | juros reais ao ano ACIMA do IPCA | 3180.32 | 5.623 a | -5.07% | 16/12/2026 |
+| 15/05/2035 | Tesouro IPCA+ 2035 | 7.52% | juros reais ao ano ACIMA do IPCA | 2616.12 | 8.349 a | -7.43% | 16/12/2026 |
 
 ## Moldura
 
 | Indicador | Valor | 12 meses | 1 semana | Data |
 | --- | ---: | ---: | ---: | --- |
 | IPCA (acum. 12m) | 4.82% | — | — | 01/11/2026 |
-| Ibovespa | 163610 pts | 3.17% | -2.68% | 16/12/2026 |
-| EUR/BRL | 6.1643 | -3.92% | -0.36% | 16/12/2026 |
-| USD/BRL | 5.7691 | 5.85% | 1.47% | 16/12/2026 |
-| CDI | 13.65% a.a. | — | — | 15/12/2026 |
+| Ibovespa | 164973 pts | 4.86% | -0.36% | 17/12/2026 |
+| EUR/BRL | 6.127 | -5.38% | -0.91% | 17/12/2026 |
+| USD/BRL | 5.7256 | 3.93% | -0.15% | 17/12/2026 |
+| CDI | 13.65% a.a. | — | — | 16/12/2026 |
 | Selic (meta) | 13.75% a.a. | — | — | 17/12/2026 |
 
 ## Ressalvas
