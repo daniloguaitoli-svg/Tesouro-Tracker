@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-20T20:36:52.534Z",
+ "atualizadoEm": "2026-12-21T02:20:29.130Z",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "sobre": "Retrato da aba Painel do Tesouro Tracker: os vencimentos acompanhados e a moldura macro (IPCA, Ibovespa, câmbio, CDI e Selic).",
  "sobreAcompanhados": "São os vencimentos marcados como destaque no catálogo do repositório. A estrela do app é escolhida por aparelho (localStorage) e o servidor não a conhece — se a seleção do celular for outra, esta lista não a reflete.",
@@ -25,10 +25,10 @@
    "pu": 773.72,
    "data": "2026-12-18",
    "duration": {
-    "macaulayAnos": 2.012,
-    "modificada": 1.771,
-    "convexidade": 4.696,
-    "variacaoPrecoMais1pp": -1.75,
+    "macaulayAnos": 2.008,
+    "modificada": 1.768,
+    "convexidade": 4.68,
+    "variacaoPrecoMais1pp": -1.74,
     "variacaoPrecoMenos1pp": 1.79
    }
   },
@@ -59,10 +59,10 @@
    "pu": 3200.37,
    "data": "2026-12-18",
    "duration": {
-    "macaulayAnos": 5.619,
-    "modificada": 5.228,
-    "convexidade": 32.202,
-    "variacaoPrecoMais1pp": -5.07,
+    "macaulayAnos": 5.615,
+    "modificada": 5.225,
+    "convexidade": 32.16,
+    "variacaoPrecoMais1pp": -5.06,
     "variacaoPrecoMenos1pp": 5.39
    }
   },
@@ -76,11 +76,11 @@
    "pu": 2640.67,
    "data": "2026-12-18",
    "duration": {
-    "macaulayAnos": 8.345,
-    "modificada": 7.769,
-    "convexidade": 67.586,
+    "macaulayAnos": 8.341,
+    "modificada": 7.765,
+    "convexidade": 67.525,
     "variacaoPrecoMais1pp": -7.43,
-    "variacaoPrecoMenos1pp": 8.11
+    "variacaoPrecoMenos1pp": 8.1
    }
   }
  ],
@@ -119,7 +119,7 @@
    "metaPctAoAno": 13.75,
    "vigenteDesde": "2026-09-17",
    "ultimaVariacaoPP": -0.25,
-   "data": "2026-12-20"
+   "data": "2026-12-21"
   }
  }
 }
