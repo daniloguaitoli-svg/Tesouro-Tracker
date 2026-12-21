@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-21T02:20:29.130Z",
+ "atualizadoEm": "2026-12-21T20:19:35.897Z",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "sobre": "Retrato da aba Painel do Tesouro Tracker: os vencimentos acompanhados e a moldura macro (IPCA, Ibovespa, câmbio, CDI e Selic).",
  "sobreAcompanhados": "São os vencimentos marcados como destaque no catálogo do repositório. A estrela do app é escolhida por aparelho (localStorage) e o servidor não a conhece — se a seleção do celular for outra, esta lista não a reflete.",
@@ -91,29 +91,29 @@
    "data": "2026-11-01"
   },
   "ibovespa": {
-   "pontos": 165061,
-   "var12mPct": 4.52,
-   "var12mDesde": "2025-12-18",
-   "var1semPct": -0.07,
-   "data": "2026-12-18"
+   "pontos": 167434,
+   "var12mPct": 5.65,
+   "var12mDesde": "2025-12-19",
+   "var1semPct": 2.37,
+   "data": "2026-12-21"
   },
   "eurbrl": {
-   "valor": 6.0664,
-   "varDiaPct": -0.99,
-   "var12mPct": -6.43,
-   "var1semPct": -2.03,
-   "data": "2026-12-18"
+   "valor": 6.0795,
+   "varDiaPct": 0.22,
+   "var12mPct": -5.89,
+   "var1semPct": -1.88,
+   "data": "2026-12-21"
   },
   "usdbrl": {
-   "valor": 5.6807,
-   "varDiaPct": -0.78,
-   "var12mPct": 2.76,
-   "var1semPct": -1.05,
-   "data": "2026-12-18"
+   "valor": 5.6759,
+   "varDiaPct": -0.08,
+   "var12mPct": 2.9,
+   "var1semPct": -1.61,
+   "data": "2026-12-21"
   },
   "cdi": {
    "pctAoAno": 13.65,
-   "data": "2026-12-17"
+   "data": "2026-12-18"
   },
   "selic": {
    "metaPctAoAno": 13.75,

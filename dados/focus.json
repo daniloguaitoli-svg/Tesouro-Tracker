@@ -1,151 +1,151 @@
 {
- "atualizadoEm": "2026-12-15T08:44:58.177Z",
+ "atualizadoEm": "2026-12-21T20:18:54.539Z",
  "fonte": "Banco Central do Brasil — Expectativas de Mercado (Focus)",
  "nota": "Mediana das expectativas. `selic` é por reunião do Copom (R1 é a primeira reunião ordinária do ano); `ipca` é por ano-calendário, em % no ano.",
  "selic": {
-  "data": "2026-12-11",
+  "data": "2026-12-18",
   "reunioes": [
    {
     "reuniao": "R1/2027",
     "ordem": 1,
     "ano": 2027,
     "mediana": 13.75,
-    "respondentes": 142
+    "respondentes": 147
    },
    {
     "reuniao": "R2/2027",
     "ordem": 2,
     "ano": 2027,
     "mediana": 13.75,
-    "respondentes": 141
+    "respondentes": 146
    },
    {
     "reuniao": "R3/2027",
     "ordem": 3,
     "ano": 2027,
     "mediana": 13.75,
-    "respondentes": 140
+    "respondentes": 146
    },
    {
     "reuniao": "R4/2027",
     "ordem": 4,
     "ano": 2027,
     "mediana": 13.75,
-    "respondentes": 140
+    "respondentes": 146
    },
    {
     "reuniao": "R5/2027",
     "ordem": 5,
     "ano": 2027,
     "mediana": 13.5,
-    "respondentes": 140
+    "respondentes": 146
    },
    {
     "reuniao": "R6/2027",
     "ordem": 6,
     "ano": 2027,
     "mediana": 13.25,
-    "respondentes": 139
+    "respondentes": 146
    },
    {
     "reuniao": "R7/2027",
     "ordem": 7,
     "ano": 2027,
     "mediana": 13,
-    "respondentes": 139
+    "respondentes": 146
    },
    {
     "reuniao": "R8/2027",
     "ordem": 8,
     "ano": 2027,
-    "mediana": 13,
-    "respondentes": 143
+    "mediana": 12.75,
+    "respondentes": 149
    },
    {
     "reuniao": "R1/2028",
     "ordem": 1,
     "ano": 2028,
     "mediana": 12.75,
-    "respondentes": 126
+    "respondentes": 134
    },
    {
     "reuniao": "R2/2028",
     "ordem": 2,
     "ano": 2028,
     "mediana": 12.5,
-    "respondentes": 126
+    "respondentes": 133
    },
    {
     "reuniao": "R3/2028",
     "ordem": 3,
     "ano": 2028,
     "mediana": 12.25,
-    "respondentes": 126
+    "respondentes": 133
    },
    {
     "reuniao": "R4/2028",
     "ordem": 4,
     "ano": 2028,
     "mediana": 12,
-    "respondentes": 126
+    "respondentes": 133
    },
    {
     "reuniao": "R5/2028",
     "ordem": 5,
     "ano": 2028,
-    "mediana": 11.875,
-    "respondentes": 126
+    "mediana": 11.75,
+    "respondentes": 133
    },
    {
     "reuniao": "R6/2028",
     "ordem": 6,
     "ano": 2028,
-    "mediana": 11.75,
-    "respondentes": 125
+    "mediana": 11.5625,
+    "respondentes": 132
    },
    {
     "reuniao": "R7/2028",
     "ordem": 7,
     "ano": 2028,
     "mediana": 11.5,
-    "respondentes": 114
+    "respondentes": 125
    },
    {
     "reuniao": "R8/2028",
     "ordem": 8,
     "ano": 2028,
     "mediana": 11,
-    "respondentes": 125
+    "respondentes": 134
    }
   ]
  },
  "ipca": {
-  "data": "2026-12-11",
+  "data": "2026-12-18",
   "anos": [
    {
     "ano": 2026,
-    "mediana": 5.2,
-    "respondentes": 145
+    "mediana": 5.2028,
+    "respondentes": 149
    },
    {
     "ano": 2027,
-    "mediana": 5.3188,
-    "respondentes": 145
+    "mediana": 5.3765,
+    "respondentes": 149
    },
    {
     "ano": 2028,
-    "mediana": 4.02,
-    "respondentes": 129
+    "mediana": 4.0728,
+    "respondentes": 133
    },
    {
     "ano": 2029,
     "mediana": 4,
-    "respondentes": 121
+    "respondentes": 123
    },
    {
     "ano": 2030,
-    "mediana": 3.925,
-    "respondentes": 116
+    "mediana": 3.95,
+    "respondentes": 118
    }
   ]
  }
