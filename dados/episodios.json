@@ -1,6 +1,6 @@
 {
- "geradoEm": "2026-12-22T02:13:55.222Z",
- "base": "2026-12-22T02:13:55.222Z",
+ "geradoEm": "2026-12-22T18:02:08.942Z",
+ "base": "2026-12-22T18:02:08.942Z",
  "hoje": "2026-12-22",
  "prazoMinimo": 1.5,
  "nota": "As janelas do histórico em que as taxas mais subiram, por horizonte (1, 5 e 21 pregões): as maiores altas médias de cada família e, para cada título vivo em `hoje`, a maior alta no prazo dele. `real` e `nominal` são a alta (p.p.) por prazo (anos úteis/252).",
