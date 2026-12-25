@@ -17,7 +17,7 @@
 // a taxa real se mexe. Para um horizonte longo (e para comparar posições), ela
 // diz mais do que a taxa sozinha.
 
-import { diasUteis, ehDiaUtil } from "./feriados.js";
+import { diasUteis, ehDiaDeLiquidacao, inicioDaContagem } from "./feriados.js";
 
 // ---------- Constantes do título ----------
 
@@ -112,8 +112,18 @@ export function dataDeISO(iso) {
 // exibido. Uma convenção só: o Detalhe compara "duration de 7,2 a contra um prazo
 // de 8,5 a", e contar os dois de jeitos diferentes tornaria a frase falsa em
 // 0,8% justamente onde ela existe para comparar.
+//
+// A partida é inicioDaContagem, não a data crua: na véspera de 24/12 e de
+// 31/12 o Tesouro liquida dois dias úteis depois e conta um dia a menos (ver
+// server/feriados.js). Em qualquer outra data as duas são a mesma.
+//
+// O deslocamento nunca leva o prazo a zero. Em 30/12 a LTN que vence em 01/01
+// teria 0 dia útil contado de 31/12, e o PU publicado diz 1: medido em
+// 30/12/2024 e 30/12/2025, o prazo implícito no PU oficial é o (data, venc]
+// sem deslocamento, para esse título e só para ele.
 export function anosUteisEntre(isoInicio, isoFim) {
-  return diasUteis(isoInicio, isoFim) / DIAS_UTEIS_ANO;
+  const du = diasUteis(inicioDaContagem(isoInicio), isoFim);
+  return (du > 0 ? du : diasUteis(isoInicio, isoFim)) / DIAS_UTEIS_ANO;
 }
 
 // Dias úteis entre duas datas (seg–sex, sem calendário de feriados). Serve só
@@ -501,14 +511,10 @@ const TOLERANCIA_DA_BASE_DIAS = 10;
 
 const isoMenosDias = (iso, dias) => new Date(dataDeISO(iso).getTime() - dias * MS_DIA).toISOString().slice(0, 10);
 
-// Dia em que o Tesouro publica preço: dia útil, menos 24/12 e 31/12. As duas
-// datas são úteis no calendário de feriados, mas em todo o histórico (2019 em
-// diante) não há um único preço nelas — e a de 31/12 importa aqui, porque o
-// cupom da NTN-F cai em 01/01.
-function ehDiaDePreco(data) {
-  if (!ehDiaUtil(data)) return false;
-  return !(data.getUTCMonth() === 11 && (data.getUTCDate() === 24 || data.getUTCDate() === 31));
-}
+// Dia em que o Tesouro publica preço: o mesmo que dia de liquidação (dia útil,
+// menos 24/12 e 31/12 — ver server/feriados.js). A de 31/12 importa aqui,
+// porque o cupom da NTN-F cai em 01/01.
+const ehDiaDePreco = ehDiaDeLiquidacao;
 
 // A data em que o PU publicado JÁ NÃO TRAZ o cupom: o último dia de preço
 // antes da data do cupom, e não a data do cupom.

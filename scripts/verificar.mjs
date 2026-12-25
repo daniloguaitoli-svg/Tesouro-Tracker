@@ -192,7 +192,7 @@ conferir(util.temDuration("ipca") && util.temDuration("prefixado-juros") && !uti
 // cinco vezes a tolerância.
 console.log("\nconvenção de contagem (PU oficial reconstruído da taxa)");
 {
-  const { diasUteis, ehDiaUtil } = await import("../server/feriados.js");
+  const { diasUteis, ehDiaUtil, inicioDaContagem } = await import("../server/feriados.js");
   const { createRequire } = await import("node:module");
   const prefixado = createRequire(join(RAIZ, "package.json"))("./dados/prefixado.json");
   // Sem cupom e com PU: a face é 1.000 e o desconto é de um fluxo só.
@@ -221,7 +221,13 @@ console.log("\nconvenção de contagem (PU oficial reconstruído da taxa)");
         { erro: 0, rotulo: "" }
       );
 
-    const calendario = pior((t) => 1000 / Math.pow(1 + t.taxaCompra / 100, diasUteis(t.data, t.vencimento) / 252));
+    // A contagem parte da liquidação (inicioDaContagem): na véspera de 24/12 e
+    // de 31/12 ela pula um dia útil — e nunca leva o prazo a zero.
+    const prazoDoPreco = (data, venc) => {
+      const du = diasUteis(inicioDaContagem(data), venc);
+      return du > 0 ? du : diasUteis(data, venc);
+    };
+    const calendario = pior((t) => 1000 / Math.pow(1 + t.taxaCompra / 100, prazoDoPreco(t.data, t.vencimento) / 252));
     conferir(
       calendario.erro <= 1e-4,
       `calendário: ${ltns.length} LTN reconstruídas em du/252 — pior erro ${(calendario.erro * 100).toFixed(4)}% ${calendario.rotulo}`
@@ -242,6 +248,42 @@ console.log("\nconvenção de contagem (PU oficial reconstruído da taxa)");
       app.erro <= 1e-4,
       `precoPor100 do app reproduz o PU oficial — pior erro ${(app.erro * 100).toFixed(4)}% ${app.rotulo}`
     );
+  }
+
+  // A REGRA DA LIQUIDAÇÃO, sozinha e contra o histórico inteiro.
+  //
+  // O teste acima só vê a data do arquivo de hoje; a véspera de 24/12 e de
+  // 31/12 aparece duas vezes por ano. Por isso a regra também é conferida em
+  // datas fixas e em TODAS as datas de LTN do histórico desde 07/2024 (antes
+  // disso o 20/11 não era feriado nacional, e o Tesouro contava os 20/11
+  // futuros como úteis — outra época, outro calendário).
+  conferir(inicioDaContagem("2026-12-23") === "2026-12-24", "véspera de 24/12: a contagem parte de 24/12 (23/12/2026)");
+  conferir(inicioDaContagem("2025-12-30") === "2025-12-31", "véspera de 31/12: a contagem parte de 31/12 (30/12/2025)");
+  conferir(inicioDaContagem("2029-12-21") === "2029-12-24", "sexta antes de uma segunda 24/12: a contagem parte de 24/12 (21/12/2029)");
+  conferir(inicioDaContagem("2026-12-22") === "2026-12-22" && inicioDaContagem("2026-12-28") === "2026-12-28", "dia comum: a contagem parte da própria data");
+  conferir(
+    util.anosUteisEntre("2025-12-30", "2026-01-01") * 252 === 1,
+    "o deslocamento não zera o prazo: em 30/12 a LTN de 01/01 tem 1 dia útil"
+  );
+  {
+    const { createRequire } = await import("node:module");
+    const hist = createRequire(join(RAIZ, "package.json"))("./dados/historico.json");
+    let n = 0, piorH = { erro: 0, rotulo: "" };
+    for (const t of Object.values(hist.titulos || {})) {
+      if (t.tipo !== "prefixado" || t.comCupom) continue;
+      for (const [d, [tx, pu]] of Object.entries(t.serie || {})) {
+        if (d < "2024-07-01" || d >= t.vencimento || !(pu > 0 && tx > 0)) continue;
+        const erro = Math.abs(1000 / Math.pow(1 + tx / 100, util.anosUteisEntre(d, t.vencimento)) / pu - 1);
+        n++;
+        if (erro > piorH.erro) piorH = { erro, rotulo: `${t.vencimento} em ${d}` };
+      }
+    }
+    if (!n) avisar("histórico sem LTN desde 07/2024 — regra da liquidação não conferida contra ele");
+    else
+      conferir(
+        piorH.erro <= 1e-4,
+        `${n} PUs de LTN desde 07/2024 reconstruídos — pior erro ${(piorH.erro * 100).toFixed(4)}% (${piorH.rotulo})`
+      );
   }
 
   // A CONTAGEM ACUMULADA TEM DE DAR O MESMO QUE A CAMINHADA DIA A DIA.
@@ -3051,8 +3093,10 @@ console.log("\nTesouro × futuro: prêmio e 12 meses parado");
     );
     // O carrego é a taxa do título correndo pelos dias úteis do ano — com ou
     // sem cupom, porque os cupons são reaplicados à taxa dele. Identidade, não
-    // ordem de grandeza.
-    const { diasUteis: du } = await import("../server/feriados.js");
+    // ordem de grandeza. O ano vai de liquidação a liquidação (inicioDaContagem
+    // nas duas pontas), a mesma partida com que o preço é contado.
+    const { diasUteis: duBruto, inicioDaContagem: partida } = await import("../server/feriados.js");
+    const du = (a, b) => duBruto(partida(a), partida(b));
     const comParado = comLeitura.filter((l) => l.parado);
     conferir(
       comParado.length >= 5 &&

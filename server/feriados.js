@@ -85,6 +85,51 @@ export function ehDiaUtil(data) {
   return !feriadosDoAno(data.getUTCFullYear()).has(iso(data));
 }
 
+// Dia de liquidação: dia útil, menos 24/12 e 31/12. As duas datas são úteis
+// no calendário de feriados (a ANBIMA não as tem como feriado, e a B3 conta as
+// duas no DI1 — o ajuste do DI1F27 fecha em du/252 com elas dentro), mas o
+// Tesouro Direto não liquida nelas, e em todo o histórico (2019 em diante) não
+// há um único preço publicado nesses dias.
+export function ehDiaDeLiquidacao(data) {
+  if (!ehDiaUtil(data)) return false;
+  return !(data.getUTCMonth() === 11 && (data.getUTCDate() === 24 || data.getUTCDate() === 31));
+}
+
+// De onde a contagem do PREÇO parte: a data do preço, a menos que o dia útil
+// seguinte seja um em que o Tesouro não liquida — aí a contagem parte dele,
+// e ele não entra.
+//
+// POR QUE: o Tesouro conta o prazo a partir da liquidação, que é o próximo
+// dia de liquidação depois da data do preço. Num dia comum isso dá o mesmo
+// que (data, vencimento]. Na véspera de 24/12 ou de 31/12, não: a liquidação
+// pula para 26/12 (ou 02/01) e o prazo do Tesouro tem UM dia útil a menos que
+// o nosso. Medido contra o PU oficial das LTN em todo o histórico: desde
+// meados de 2024, as ÚNICAS datas de preço em que o PU reconstruído se afastava
+// além de 0,01% eram 23/12 e 30/12 — de 2024, 2025 e 2026 —, todas em ~0,05%,
+// que é exatamente um dia útil, (1+i)^(1/252). Com esta regra, fecham.
+//
+// Só a ponta de PARTIDA muda. Os 24/12 e 31/12 do futuro continuam contando
+// como úteis no meio do prazo: se não contassem, toda LTN longa erraria em
+// vários dias, todo dia, e o teste do PU mostra que não erra.
+const partidas = new Map(); // data ISO -> data ISO de onde a contagem parte
+
+export function inicioDaContagem(inicioISO) {
+  const inicio = String(inicioISO).slice(0, 10);
+  const guardado = partidas.get(inicio);
+  if (guardado) return guardado;
+  const [a, m, d] = inicio.split("-").map(Number);
+  let atual = dataUTC(a, m, d);
+  for (;;) {
+    let proximo = new Date(atual.getTime() + MS_DIA);
+    while (!ehDiaUtil(proximo)) proximo = new Date(proximo.getTime() + MS_DIA);
+    if (ehDiaDeLiquidacao(proximo)) break;
+    atual = proximo; // o dia útil seguinte não liquida: a contagem parte dele
+  }
+  const partida = iso(atual);
+  partidas.set(inicio, partida);
+  return partida;
+}
+
 // Dias úteis no intervalo (início, fim] — exclui o dia de partida e inclui o
 // de chegada. É a contagem da precificação: um título que vence amanhã, com
 // hoje e amanhã úteis, tem 1 dia útil pela frente, não 0 nem 2. Foi essa
