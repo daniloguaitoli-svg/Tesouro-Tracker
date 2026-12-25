@@ -35,7 +35,7 @@
 //   - "A curva fica onde está" é uma hipótese, não uma previsão. Ela quase
 //     nunca fica.
 
-import { diasUteis } from "./feriados.js";
+import { diasUteis, inicioDaContagem } from "./feriados.js";
 import { fluxosNTNB, precoPor100, anosUteisEntre, DIAS_UTEIS_ANO } from "./util.js";
 
 // De que futuro sai a curva de cada família. A LFT não tem: o "preço" dela é
@@ -198,7 +198,9 @@ export function paradoEm12Meses({ vencimentoISO, comCupom, cupomAnual, taxa, dat
   // causa da conta. Foi a tabela lado a lado que mostrou.
   const cupons = fluxosNTNB({ ...base, hojeISO: dataISO })
     .filter((f) => f.dataISO <= ate)
-    .reduce((s, f) => s + f.valor * Math.pow(1 + taxa / 100, anosUteisEntre(f.dataISO, ate)), 0);
+    // Até a LIQUIDAÇÃO do fim do ano, que é onde precoSemRolar começa a contar:
+    // na véspera de 24/12 ou de 31/12 ela fica um dia útil depois de `ate`.
+    .reduce((s, f) => s + f.valor * Math.pow(1 + taxa / 100, anosUteisEntre(f.dataISO, inicioDaContagem(ate))), 0);
 
   const totalPct = ((precoRolado + cupons) / precoHoje - 1) * 100;
   const carregoPct = ((precoSemRolar + cupons) / precoHoje - 1) * 100;

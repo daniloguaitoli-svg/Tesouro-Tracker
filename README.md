@@ -362,7 +362,9 @@ Este app é deliberadamente explícito sobre o que **não** sabe:
   depois publicou três datas de uma vez. Nada aqui é tempo real. Todo item
   carrega a data do preço, e os desatualizados são marcados.
 - **Convenção de tempo.** Prazo, duration, sensibilidade e valor final usam
-  **dias úteis/252**, a convenção do Tesouro e da ANBIMA. O calendário é o dos
+  **dias úteis/252**, a convenção do Tesouro e da ANBIMA, contados a partir da
+  liquidação (na véspera de 24/12 e de 31/12, quando o Tesouro Direto não
+  liquida, isso dá um dia útil a menos). O calendário é o dos
   feriados nacionais, calculado por regra (datas fixas + as móveis derivadas da
   Páscoa), então não cobre feriado estadual ou municipal — que também não entram
   no calendário da ANBIMA. Até 10/2026 a conta era em dias corridos/365: ficava

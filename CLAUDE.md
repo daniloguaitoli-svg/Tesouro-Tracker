@@ -803,6 +803,34 @@ before the bonds. A holiday created by new law (20/11 became national only in
 for ANBIMA too. The counting boundary is `(início, fim]`: counting from D+1
 leaves a constant +0.048% error, which is exactly `(1+i)^(1/252)`.
 
+**The count starts at settlement, and that only differs around 24/12 and
+31/12** (`inicioDaContagem` in `server/feriados.js`, used by
+`anosUteisEntre`). Both days are business days in the calendar — ANBIMA does
+not list them, and B3 counts them in the DI1 — but the Tesouro Direto does not
+settle on them. So on the price date just before one (23/12, 30/12, or a
+Friday before a Monday 24/12) settlement jumps past it and the Treasury's term
+is **one business day shorter** than `(data, vencimento]`. Found on
+25/12/2026, when the LTN check went red on the 23/12 prices: across the whole
+history since 07/2024, the only price dates whose LTN PU missed by more than
+0.01% were 23/12 and 30/12 of 2024, 2025 and 2026, all by ~0.05% — one
+business day. Two rules came out of the measurement:
+
+- **Only the starting end moves.** Future 24/12s and 31/12s still count in the
+  middle of the term; if they did not, every long LTN would miss by several
+  days on every date, and the check shows it does not.
+- **The shift never takes a term to zero.** On 30/12 the LTN maturing on 01/01
+  would have 0 business days from 31/12; the published PU says 1 (measured
+  30/12/2024 and 30/12/2025). `anosUteisEntre` falls back to the unshifted
+  count there.
+
+`paradoEm12Meses` reinvests coupons up to the settlement at the end of the
+year for the same reason, so carry is settlement to settlement on both legs.
+`verificar.mjs` checks the rule on fixed dates and reconstructs every LTN PU in
+the history since 07/2024 (3,311 on 25/12/2026, worst 0.0025%). Before 07/2024
+many dates miss by a day or two in the *other* direction: the Treasury then
+counted future 20/11s as business days, since that holiday only became national
+in 2024. That era is left alone.
+
 **`diasUteis` counts cumulatively, not day by day, and that is a performance
 decision with a measured reason.** Walking the interval looks cheap until you
 see who calls it: a coupon bond's duration counts **once per cash flow**, and an
