@@ -1,6 +1,6 @@
 # Painel — Tesouro Tracker
 
-Retrato gerado automaticamente em 2026-12-26T00:14:37.011Z.
+Retrato gerado automaticamente em 2026-12-26T16:54:43.137Z.
 
 ## Acompanhados de perto
 
