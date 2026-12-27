@@ -133,6 +133,7 @@ dois dos quatro acompanhados de propósito: um com duration e um sem.
 | `dados/prefixado.json` | LTN e NTN-F — taxas **nominais** |
 | `dados/selic.json` | LFT — o número é ágio/deságio sobre a Selic, não taxa cheia; sem duration |
 | `dados/global.json` | Fed e BCE: taxa vigente e última decisão |
+| `dados/inflacao.json` | CPI dos EUA e HICP da Zona do Euro, Holanda e Itália: **nível** mensal do índice, não a variação |
 | `dados/historico.json` | série diária por vencimento desde 2019 (arquivo grande, ~1 MB) |
 
 Prefixo comum:

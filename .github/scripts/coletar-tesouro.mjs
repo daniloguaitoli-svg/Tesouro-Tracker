@@ -24,6 +24,7 @@
 //   dados/selic.json      LFT (ágio/deságio sobre a Selic, sem duration)
 //   dados/global.json     Fed e BCE: taxa vigente e última decisão
 //   dados/focus.json      pesquisa Focus do BCB: Selic por reunião e IPCA por ano
+//   dados/inflacao.json   CPI americano e HICP europeu, nível mensal do índice
 //   dados/episodios.json  os piores dia, semana e mês do histórico, para a Carteira
 //   dados/painel.json     o retrato da aba Painel: destaques + moldura macro
 //   dados/painel.md       o mesmo, em tabela
@@ -38,7 +39,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { varrerSerie, URL_CSV } from "../../server/providers/tesouro.js";
 import { getSecundario } from "../../server/providers/anbima.js";
-import { porSlug, DESTAQUES } from "../../server/catalogo.js";
+import { porSlug, DESTAQUES, INFLACAO } from "../../server/catalogo.js";
 import { hojeISO } from "../../server/util.js";
 import {
   montarTitulos,
@@ -53,6 +54,7 @@ import {
 } from "../../server/ponte.js";
 import { lerGlobais } from "../../server/providers/globais.js";
 import { lerFocus, lerRespostaFocus, selicPorReuniao, ipcaPorAno } from "../../server/providers/focus.js";
+import { ehColetada, fundirInflacao, inflacaoDe, lerInflacaoExterna } from "../../server/providers/inflacao.js";
 import { lerFuturos, diasParaPreencher, pregoesAtrasados } from "../../server/providers/b3.js";
 import { REGIOES, baixarFeed, extrairItens, descartadosDoFeed } from "../../server/providers/noticias.js";
 import { ibovespa } from "../../server/providers/yahoo.js";
@@ -399,6 +401,59 @@ try {
   }
 } catch {
   /* antes da primeira coleta não há o que estar parado */
+}
+
+// ---------- 0c. Inflação de fora do Brasil (dados/inflacao.json) ----------
+//
+// CPI dos EUA e HICP europeu, do FRED. Eram lidos na hora do request e sumiam
+// da aba Mercado, porque o FRED não responde de forma confiável à Vercel (ver
+// server/providers/inflacao.js). Aqui em cima, com valor anterior mantido e
+// gravação só quando muda, pelos mesmos três motivos do Focus.
+//
+// SEM ALARME PRÓPRIO: a sonda diária do Mercado já reprova quando o FRED não
+// responde ou quando um mês de referência passa de três meses de atraso, e a
+// tela diz o atraso na própria linha.
+const ARQ_INFLACAO = join(DIR, "inflacao.json");
+try {
+  let anterior = { series: {} };
+  try {
+    anterior = JSON.parse(await readFile(ARQ_INFLACAO, "utf-8"));
+  } catch {
+    /* primeira execução */
+  }
+  const lida = await lerInflacaoExterna();
+  for (const e of lida.erros) console.warn(`Inflação FALHA ${e} — mantido o valor anterior`);
+  const series = fundirInflacao(anterior.series, lida.series);
+  console.log(
+    "\nInflação: " +
+      (Object.entries(series)
+        .map(([id, s]) => `${id} ${Object.keys(s).length} meses até ${Object.keys(s).sort().pop()}`)
+        .join(" · ") || "(nenhuma série)")
+  );
+  // As linhas como a tela vai mostrar: é aqui, com a fonte de verdade, que se
+  // confere a conta.
+  for (const meta of INFLACAO.filter((m) => ehColetada(m) && series[m.id])) {
+    const l = await inflacaoDe(meta, { series });
+    const p = (j) => (j ? `${j.pct.toFixed(2)}%` : "—");
+    console.log(`  ${meta.nome} ${meta.regiao} (${l.mesReferencia}): mês ${p(l.mes)} · ano ${p(l.ano)} · 12 meses ${p(l.doze)}`);
+  }
+  if (JSON.stringify(series) === JSON.stringify(anterior.series ?? {})) {
+    console.log("Inflação: sem mudança — inflacao.json mantido como estava");
+  } else if (seco) {
+    console.log("--dry-run: inflacao.json teria sido atualizado");
+  } else {
+    const novo = {
+      atualizadoEm: new Date().toISOString(),
+      fonte: "FRED / St. Louis Fed (CPIAUCNS; Eurostat CP0000EZ19M086NEST, CP0000NLM086NEST, CP0000ITM086NEST)",
+      nota: "NÍVEL mensal do índice de preços, não a variação: a inflação de 12 meses é a razão entre dois meses, menos 1.",
+      series,
+    };
+    await mkdir(DIR, { recursive: true });
+    await writeFile(ARQ_INFLACAO, JSON.stringify(novo, null, 1) + "\n", "utf-8");
+    console.log("gravado dados/inflacao.json");
+  }
+} catch (e) {
+  console.warn(`Inflação FALHA: ${e.message} — inflacao.json mantido como estava`);
 }
 
 console.log(URL_CSV);
