@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-27T02:40:58.963Z",
+ "atualizadoEm": "2026-12-27T17:26:33.349Z",
  "nota": "LFT é pós-fixada: `taxa` aqui é o ágio/deságio sobre a Selic (pode ser negativo), não uma taxa cheia; `duration` é null por construção.",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "fontes": {
