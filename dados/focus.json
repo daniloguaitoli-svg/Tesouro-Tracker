@@ -1,9 +1,9 @@
 {
- "atualizadoEm": "2026-12-21T20:18:54.539Z",
+ "atualizadoEm": "2026-12-28T21:34:28.083Z",
  "fonte": "Banco Central do Brasil — Expectativas de Mercado (Focus)",
  "nota": "Mediana das expectativas. `selic` é por reunião do Copom (R1 é a primeira reunião ordinária do ano); `ipca` é por ano-calendário, em % no ano.",
  "selic": {
-  "data": "2026-12-18",
+  "data": "2026-12-24",
   "reunioes": [
    {
     "reuniao": "R1/2027",
@@ -100,7 +100,7 @@
     "reuniao": "R6/2028",
     "ordem": 6,
     "ano": 2028,
-    "mediana": 11.5625,
+    "mediana": 11.5,
     "respondentes": 132
    },
    {
@@ -108,7 +108,7 @@
     "ordem": 7,
     "ano": 2028,
     "mediana": 11.5,
-    "respondentes": 125
+    "respondentes": 127
    },
    {
     "reuniao": "R8/2028",
@@ -120,32 +120,32 @@
   ]
  },
  "ipca": {
-  "data": "2026-12-18",
+  "data": "2026-12-24",
   "anos": [
    {
     "ano": 2026,
-    "mediana": 5.2028,
-    "respondentes": 149
+    "mediana": 5.2133,
+    "respondentes": 151
    },
    {
     "ano": 2027,
-    "mediana": 5.3765,
-    "respondentes": 149
+    "mediana": 5.3818,
+    "respondentes": 151
    },
    {
     "ano": 2028,
-    "mediana": 4.0728,
-    "respondentes": 133
+    "mediana": 4.0952,
+    "respondentes": 136
    },
    {
     "ano": 2029,
     "mediana": 4,
-    "respondentes": 123
+    "respondentes": 125
    },
    {
     "ano": 2030,
     "mediana": 3.95,
-    "respondentes": 118
+    "respondentes": 120
    }
   ]
  }
