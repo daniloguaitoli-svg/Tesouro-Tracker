@@ -37,6 +37,7 @@ resultado em **dois arquivos pequenos, versionados neste repositório**:
 | [`dados/prefixado.json`](dados/prefixado.json) | LTN e NTN-F: taxas **nominais**, com duration |
 | [`dados/selic.json`](dados/selic.json) | LFT: ágio/deságio sobre a Selic (sem duration, por construção) |
 | [`dados/global.json`](dados/global.json) | Fed e BCE: taxa vigente e última decisão |
+| [`dados/inflacao.json`](dados/inflacao.json) | CPI dos EUA e HICP da Zona do Euro, Holanda e Itália: **nível** mensal do índice, não a variação |
 | [`dados/historico.json`](dados/historico.json) | a série diária por vencimento, todas as famílias — o que o app usa |
 | [`dados/episodios.json`](dados/episodios.json) | os piores dia, semana e mês do histórico: a alta de taxa por família e por prazo em cada janela candidata |
 | [`dados/focus.json`](dados/focus.json) | pesquisa Focus do Banco Central: Selic esperada por reunião do Copom e IPCA esperado por ano (mediana) |
@@ -90,7 +91,7 @@ não uma tela. As taxas são **reais** (ao ano, acima do IPCA).
 |---|---|---|
 | **Tesouro Transparente** | preço e taxa de compra e venda, por título e por dia, desde 2002 | CSV público, sem chave — lido pelo job agendado |
 | **Banco Central (SGS)** | IPCA, Selic meta, CDI, PTAX USD e EUR — e a última decisão do Copom, derivada da série da meta | API pública, sem chave |
-| **FRED (St. Louis Fed)** | meta dos Fed Funds (teto e piso) e a data de vigência da última decisão | CSV público `fredgraph.csv`, sem chave — lido pelo job agendado |
+| **FRED (St. Louis Fed)** | meta dos Fed Funds (teto e piso) e a data de vigência da última decisão; CPI dos EUA e HICP europeu | CSV público `fredgraph.csv`, sem chave — lido pelo job agendado |
 | **ECB Data Portal** | taxas de depósito e de refinanciamento do BCE | API pública em CSV, sem chave — lido pelo job agendado |
 | **Google News (RSS)** | manchetes de mercado (Brasil, EUA, Europa), com link para a fonte original | RSS público, sem chave — melhor esforço |
 | **Yahoo Finance** | Ibovespa (`^BVSP`), fechamento diário | endpoint público de gráficos, sem chave — melhor esforço |

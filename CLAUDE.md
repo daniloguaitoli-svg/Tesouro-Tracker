@@ -35,6 +35,7 @@ dados/ntnb.md         the same as a table — human-readable
 dados/prefixado.json  LTN + NTN-F snapshot — NOMINAL rates
 dados/selic.json      LFT snapshot — spread over Selic, duration null
 dados/global.json     Fed + ECB policy rates, last decision (collector-written)
+dados/inflacao.json   US CPI + European HICP, monthly index LEVELS (collector-written)
 dados/painel.json     the Painel tab as one object: highlights + macro frame (the file
                       external consumers read — see INSTRUCOES-ASSISTENTE.md)
 dados/painel.md       the same, as tables
@@ -1589,6 +1590,18 @@ currently unused: the decision was about freshness, not a defect at the ECB, so
 if publication there catches up it is a one-field change in the catalogue.
 `sonda-mercado.mjs` keeps a standing check that the FRED mirror is still ahead
 of the ECB, so the screen cannot go quietly stale.
+
+**The four foreign rows are read by the collector, never at request time**
+(section 0c → `dados/inflacao.json`). They used to be fetched from FRED inside
+the Vercel function, and on 27/12/2026 production served all four as `null`
+while the probe, on a GitHub runner the same day, read every series. The exact
+error Vercel got was not captured (the function swallowed it). The runner has
+bad days too: on 20/12/2026 every FRED request there ended in `ETIMEDOUT`.
+Hence keep-previous per series (`fundirInflacao`), which also refuses a series
+ending earlier than the stored one, and a rewrite only when content changes.
+IPCA and IGP-M still come from the SGS at request time. There is no separate
+"stopped" alarm: the daily probe fails when FRED does not answer or when a
+reference month is more than three months old.
 
 Each inflation row still carries `desatualizado`/`mesesAtras`, and the screen
 prints "· N meses atrás" in the down colour when a reference month falls more

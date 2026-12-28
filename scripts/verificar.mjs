@@ -1905,6 +1905,37 @@ const { janelasDeIndiceMensal, janelasDeVariacaoMensal } = util;
 }
 conferir(janelasDeIndiceMensal([]).mes === null, "série de inflação vazia não explode");
 
+// A inflação de fora do Brasil chega por arquivo, escrito pelo coletor. Lida no
+// request ela sumia da tela: o FRED não respondia à Vercel (27/12/2026).
+{
+  const inf = await import("../server/providers/inflacao.js");
+  const externas = INFLACAO.filter(inf.ehColetada);
+  const cpi = INFLACAO.find((i) => i.id === "cpi-eua");
+  const pts = Array.from({ length: 13 }, (_, k) => ({ date: `${2025 + Math.floor((k + 10) / 12)}-${String(((k + 10) % 12) + 1).padStart(2, "0")}-01`, close: 100 + k }));
+  const series = inf.fundirInflacao({}, { "cpi-eua": pts });
+  const fetchDeAntes = globalThis.fetch;
+  let pedidos = 0;
+  globalThis.fetch = async () => { pedidos += 1; throw new Error("sem rede"); };
+  try {
+    const l = await inf.inflacaoDe(cpi, { series });
+    conferir(l.mesReferencia === "2026-11" && perto(l.doze.pct, 12, 1e-9) && l.ano.de === "2025-12", `CPI sai do arquivo com as janelas certas (${l.mesReferencia}, ${l.doze.pct.toFixed(2)}%)`);
+    const vazias = await Promise.allSettled(externas.map((m) => inf.inflacaoDe(m, { series: {} })));
+    conferir(vazias.every((x) => x.status === "rejected"), "sem coleta a linha externa fica sem dado, não com número inventado");
+    conferir(pedidos === 0, `a inflação externa não vai à rede no request (${pedidos} pedidos)`);
+    const lida = await inf.lerInflacaoExterna();
+    conferir(lida.erros.length === externas.length && pedidos === externas.length, "o coletor pede todas as séries externas e não lança quando a fonte cai");
+    conferir(JSON.stringify(inf.fundirInflacao(series, lida.series)) === JSON.stringify(series), "fonte fora do ar mantém a série anterior");
+  } finally {
+    globalThis.fetch = fetchDeAntes;
+  }
+  conferir(JSON.stringify(inf.fundirInflacao(series, { "cpi-eua": pts.slice(0, 5) })) === JSON.stringify(series), "cópia velha da fonte não faz a série andar para trás");
+  conferir(!("2026-11" in inf.fundirInflacao({}, { "cpi-eua": [...pts.slice(0, 12), { date: "2026-11-01", close: 0 }] })["cpi-eua"]), "nível zero é campo vazio, não ponto");
+  conferir(/require\("\.\.\/dados\/inflacao\.json"\)/.test(await ler("server/cache.js")), "cache.js carrega dados/inflacao.json com caminho literal");
+  conferir(/git add[^\n]*dados\/inflacao\.json/.test(await ler(".github/workflows/coletar-tesouro.yml")), "o workflow versiona dados/inflacao.json");
+  const col = await ler(".github/scripts/coletar-tesouro.mjs");
+  conferir(col.indexOf("0c. Inflação") > 0 && col.indexOf("0c. Inflação") < col.indexOf("1. Varredura do CSV"), "o coletor lê a inflação ANTES do Tesouro");
+}
+
 // O csvdata do BCE traz AAAA-MM nas séries MENSAIS e AAAA-MM-DD nas diárias. A
 // versão que só aceitava data completa devolvia série VAZIA para o HICP, sem
 // erro — que se lê como fonte fora do ar, não como formato não previsto.

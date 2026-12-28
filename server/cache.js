@@ -91,6 +91,20 @@ export function focus() {
   return FOCUS;
 }
 
+// A inflação de fora do Brasil (server/providers/inflacao.js), lida pelo
+// coletor: o FRED não responde de forma confiável à função da Vercel. Nasce
+// vazia; sem ela as quatro linhas mostram "—" até a primeira coleta.
+let INFLACAO;
+try {
+  INFLACAO = require("../dados/inflacao.json");
+} catch {
+  INFLACAO = { atualizadoEm: null, series: {} };
+}
+
+export function inflacao() {
+  return INFLACAO;
+}
+
 // Os piores momentos do histórico (server/episodios.js), achados pelo coletor
 // a cada coleta. Nasce vazio; o datalayer só usa o arquivo se ele for do
 // mesmo histórico (`base`), e senão faz a busca na hora.
