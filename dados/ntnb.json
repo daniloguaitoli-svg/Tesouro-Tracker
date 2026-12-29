@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-29T04:43:07.775Z",
+ "atualizadoEm": "2026-12-29T18:56:34.505Z",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "fontes": {
   "tesouro": "https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv",
@@ -15,22 +15,22 @@
    "vencimento": "2029-05-15",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 2.353,
-   "taxa": 6.92,
-   "taxaCompra": 6.92,
-   "taxaVenda": 7.04,
-   "pu": 4104.6,
-   "puCompra": 4104.6,
-   "puVenda": 4086.43,
+   "taxa": 6.89,
+   "taxaCompra": 6.89,
+   "taxaVenda": 7.01,
+   "pu": 4108.32,
+   "puCompra": 4108.32,
+   "puVenda": 4095.44,
    "duration": {
     "macaulayAnos": 2.353,
     "modificada": 2.201,
-    "convexidade": 6.902,
+    "convexidade": 6.906,
     "variacaoPrecoMais1pp": -2.17,
     "variacaoPrecoMenos1pp": 2.24
    },
-   "pontosNaSerie": 988
+   "pontosNaSerie": 989
   },
   {
    "slug": "ipca-juros-2030-08-15",
@@ -39,22 +39,22 @@
    "vencimento": "2030-08-15",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 3.599,
-   "taxa": 7.08,
-   "taxaCompra": 7.08,
-   "taxaVenda": 7.2,
-   "pu": 4759.08,
-   "puCompra": 4759.08,
-   "puVenda": 4733.4,
+   "taxa": 7.05,
+   "taxaCompra": 7.05,
+   "taxaVenda": 7.17,
+   "pu": 4764.57,
+   "puCompra": 4764.57,
+   "puVenda": 4745.04,
    "duration": {
     "macaulayAnos": 3.215,
-    "modificada": 3.003,
-    "convexidade": 12.538,
+    "modificada": 3.004,
+    "convexidade": 12.547,
     "variacaoPrecoMais1pp": -2.94,
     "variacaoPrecoMenos1pp": 3.07
    },
-   "pontosNaSerie": 1712
+   "pontosNaSerie": 1713
   },
   {
    "slug": "ipca-juros-2032-08-15",
@@ -63,22 +63,22 @@
    "vencimento": "2032-08-15",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 5.595,
-   "taxa": 7.33,
-   "taxaCompra": 7.33,
-   "taxaVenda": 7.45,
-   "pu": 4635.61,
-   "puCompra": 4635.61,
-   "puVenda": 4602.87,
+   "taxa": 7.3,
+   "taxaCompra": 7.3,
+   "taxaVenda": 7.42,
+   "pu": 4642.94,
+   "puCompra": 4642.94,
+   "puVenda": 4616.19,
    "duration": {
-    "macaulayAnos": 4.705,
-    "modificada": 4.384,
-    "convexidade": 25.652,
+    "macaulayAnos": 4.706,
+    "modificada": 4.386,
+    "convexidade": 25.671,
     "variacaoPrecoMais1pp": -4.26,
     "variacaoPrecoMenos1pp": 4.51
    },
-   "pontosNaSerie": 1208
+   "pontosNaSerie": 1209
   },
   {
    "slug": "ipca-2032-08-15",
@@ -87,22 +87,22 @@
    "vencimento": "2032-08-15",
    "comCupom": false,
    "destaque": true,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 5.595,
-   "taxa": 7.39,
-   "taxaCompra": 7.39,
-   "taxaVenda": 7.51,
-   "pu": 3223.08,
-   "puCompra": 3223.08,
-   "puVenda": 3197.12,
+   "taxa": 7.36,
+   "taxaCompra": 7.36,
+   "taxaVenda": 7.48,
+   "pu": 3228.98,
+   "puCompra": 3228.98,
+   "puVenda": 3207.18,
    "duration": {
     "macaulayAnos": 5.595,
-    "modificada": 5.21,
-    "convexidade": 31.998,
+    "modificada": 5.212,
+    "convexidade": 32.016,
     "variacaoPrecoMais1pp": -5.05,
     "variacaoPrecoMenos1pp": 5.37
    },
-   "pontosNaSerie": 223
+   "pontosNaSerie": 224
   },
   {
    "slug": "ipca-juros-2035-05-15",
@@ -111,14 +111,14 @@
    "vencimento": "2035-05-15",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 8.321,
    "taxa": 7.33,
    "taxaCompra": 7.33,
    "taxaVenda": 7.45,
-   "pu": 4468.24,
-   "puCompra": 4468.24,
-   "puVenda": 4427.57,
+   "pu": 4469.42,
+   "puCompra": 4469.42,
+   "puVenda": 4434.54,
    "duration": {
     "macaulayAnos": 6.551,
     "modificada": 6.104,
@@ -126,7 +126,7 @@
     "variacaoPrecoMais1pp": -5.86,
     "variacaoPrecoMenos1pp": 6.35
    },
-   "pontosNaSerie": 1989
+   "pontosNaSerie": 1990
   },
   {
    "slug": "ipca-2035-05-15",
@@ -135,22 +135,22 @@
    "vencimento": "2035-05-15",
    "comCupom": false,
    "destaque": true,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 8.321,
-   "taxa": 7.37,
-   "taxaCompra": 7.37,
-   "taxaVenda": 7.49,
-   "pu": 2658.6,
-   "puCompra": 2658.6,
-   "puVenda": 2629.19,
+   "taxa": 7.38,
+   "taxaCompra": 7.38,
+   "taxaVenda": 7.5,
+   "pu": 2657.24,
+   "puCompra": 2657.24,
+   "puVenda": 2631.3,
    "duration": {
     "macaulayAnos": 8.321,
     "modificada": 7.75,
-    "convexidade": 67.284,
+    "convexidade": 67.272,
     "variacaoPrecoMais1pp": -7.41,
     "variacaoPrecoMenos1pp": 8.09
    },
-   "pontosNaSerie": 1989
+   "pontosNaSerie": 1990
   },
   {
    "slug": "ipca-juros-2037-05-15",
@@ -159,22 +159,22 @@
    "vencimento": "2037-05-15",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 10.31,
-   "taxa": 7.31,
-   "taxaCompra": 7.31,
-   "taxaVenda": 7.43,
-   "pu": 4413.6,
-   "puCompra": 4413.6,
-   "puVenda": 4368.05,
+   "taxa": 7.34,
+   "taxaCompra": 7.34,
+   "taxaVenda": 7.46,
+   "pu": 4405.32,
+   "puCompra": 4405.32,
+   "puVenda": 4365.59,
    "duration": {
-    "macaulayAnos": 7.654,
-    "modificada": 7.133,
-    "convexidade": 67.951,
+    "macaulayAnos": 7.651,
+    "modificada": 7.128,
+    "convexidade": 67.874,
     "variacaoPrecoMais1pp": -6.79,
     "variacaoPrecoMenos1pp": 7.47
    },
-   "pontosNaSerie": 223
+   "pontosNaSerie": 224
   },
   {
    "slug": "ipca-juros-2040-08-15",
@@ -183,22 +183,22 @@
    "vencimento": "2040-08-15",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 13.556,
-   "taxa": 7.23,
-   "taxaCompra": 7.23,
-   "taxaVenda": 7.35,
-   "pu": 4430.38,
-   "puCompra": 4430.38,
-   "puVenda": 4377.97,
+   "taxa": 7.26,
+   "taxaCompra": 7.26,
+   "taxaVenda": 7.38,
+   "pu": 4420.35,
+   "puCompra": 4420.35,
+   "puVenda": 4373.82,
    "duration": {
-    "macaulayAnos": 9.024,
-    "modificada": 8.416,
-    "convexidade": 99.406,
-    "variacaoPrecoMais1pp": -7.92,
-    "variacaoPrecoMenos1pp": 8.91
+    "macaulayAnos": 9.018,
+    "modificada": 8.407,
+    "convexidade": 99.254,
+    "variacaoPrecoMais1pp": -7.91,
+    "variacaoPrecoMenos1pp": 8.9
    },
-   "pontosNaSerie": 1712
+   "pontosNaSerie": 1713
   },
   {
    "slug": "ipca-2040-08-15",
@@ -207,22 +207,22 @@
    "vencimento": "2040-08-15",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 13.556,
-   "taxa": 7.22,
-   "taxaCompra": 7.22,
-   "taxaVenda": 7.34,
-   "pu": 1867.41,
-   "puCompra": 1867.41,
-   "puVenda": 1835.97,
+   "taxa": 7.26,
+   "taxaCompra": 7.26,
+   "taxaVenda": 7.38,
+   "pu": 1858.47,
+   "puCompra": 1858.47,
+   "puVenda": 1829.57,
    "duration": {
     "macaulayAnos": 13.556,
-    "modificada": 12.643,
-    "convexidade": 171.631,
+    "modificada": 12.638,
+    "convexidade": 171.503,
     "variacaoPrecoMais1pp": -11.78,
     "variacaoPrecoMenos1pp": 13.5
    },
-   "pontosNaSerie": 472
+   "pontosNaSerie": 473
   },
   {
    "slug": "ipca-juros-2045-05-15",
@@ -231,22 +231,22 @@
    "vencimento": "2045-05-15",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 18.266,
-   "taxa": 7.19,
-   "taxaCompra": 7.19,
-   "taxaVenda": 7.31,
-   "pu": 4293.33,
-   "puCompra": 4293.33,
-   "puVenda": 4234.02,
+   "taxa": 7.23,
+   "taxaCompra": 7.23,
+   "taxaVenda": 7.35,
+   "pu": 4277.13,
+   "puCompra": 4277.13,
+   "puVenda": 4223.64,
    "duration": {
-    "macaulayAnos": 10.83,
-    "modificada": 10.104,
-    "convexidade": 149.134,
-    "variacaoPrecoMais1pp": -9.36,
-    "variacaoPrecoMenos1pp": 10.85
+    "macaulayAnos": 10.814,
+    "modificada": 10.085,
+    "convexidade": 148.718,
+    "variacaoPrecoMais1pp": -9.34,
+    "variacaoPrecoMenos1pp": 10.83
    },
-   "pontosNaSerie": 1989
+   "pontosNaSerie": 1990
   },
   {
    "slug": "ipca-2045-05-15",
@@ -255,22 +255,22 @@
    "vencimento": "2045-05-15",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 18.266,
-   "taxa": 7.16,
-   "taxaCompra": 7.16,
-   "taxaVenda": 7.28,
-   "pu": 1358.54,
-   "puCompra": 1358.54,
-   "puVenda": 1328.63,
+   "taxa": 7.21,
+   "taxaCompra": 7.21,
+   "taxaVenda": 7.33,
+   "pu": 1347.36,
+   "puCompra": 1347.36,
+   "puVenda": 1319.43,
    "duration": {
     "macaulayAnos": 18.266,
-    "modificada": 17.045,
-    "convexidade": 306.453,
+    "modificada": 17.037,
+    "convexidade": 306.167,
     "variacaoPrecoMais1pp": -15.51,
-    "variacaoPrecoMenos1pp": 18.58
+    "variacaoPrecoMenos1pp": 18.57
    },
-   "pontosNaSerie": 1989
+   "pontosNaSerie": 1990
   },
   {
    "slug": "ipca-juros-2050-08-15",
@@ -279,22 +279,22 @@
    "vencimento": "2050-08-15",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 23.484,
-   "taxa": 7.19,
-   "taxaCompra": 7.19,
-   "taxaVenda": 7.31,
-   "pu": 4298.67,
-   "puCompra": 4298.67,
-   "puVenda": 4234.28,
+   "taxa": 7.23,
+   "taxaCompra": 7.23,
+   "taxaVenda": 7.35,
+   "pu": 4280.74,
+   "puCompra": 4280.74,
+   "puVenda": 4222.27,
    "duration": {
-    "macaulayAnos": 11.903,
-    "modificada": 11.104,
-    "convexidade": 194.627,
-    "variacaoPrecoMais1pp": -10.13,
-    "variacaoPrecoMenos1pp": 12.08
+    "macaulayAnos": 11.877,
+    "modificada": 11.076,
+    "convexidade": 193.88,
+    "variacaoPrecoMais1pp": -10.11,
+    "variacaoPrecoMenos1pp": 12.05
    },
-   "pontosNaSerie": 1989
+   "pontosNaSerie": 1990
   },
   {
    "slug": "ipca-2050-08-15",
@@ -303,22 +303,22 @@
    "vencimento": "2050-08-15",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 23.484,
-   "taxa": 7.16,
-   "taxaCompra": 7.16,
-   "taxaVenda": 7.28,
-   "pu": 947.01,
-   "puCompra": 947.01,
-   "puVenda": 920.77,
+   "taxa": 7.21,
+   "taxaCompra": 7.21,
+   "taxaVenda": 7.33,
+   "pu": 936.93,
+   "puCompra": 936.93,
+   "puVenda": 912.17,
    "duration": {
     "macaulayAnos": 23.484,
-    "modificada": 21.915,
-    "convexidade": 500.718,
-    "variacaoPrecoMais1pp": -19.41,
-    "variacaoPrecoMenos1pp": 24.42
+    "modificada": 21.905,
+    "convexidade": 500.252,
+    "variacaoPrecoMais1pp": -19.4,
+    "variacaoPrecoMenos1pp": 24.41
    },
-   "pontosNaSerie": 472
+   "pontosNaSerie": 473
   },
   {
    "slug": "ipca-juros-2055-05-15",
@@ -327,22 +327,22 @@
    "vencimento": "2055-05-15",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 28.198,
-   "taxa": 7.15,
-   "taxaCompra": 7.15,
-   "taxaVenda": 7.27,
-   "pu": 4207.27,
-   "puCompra": 4207.27,
-   "puVenda": 4139.59,
+   "taxa": 7.2,
+   "taxaCompra": 7.2,
+   "taxaVenda": 7.32,
+   "pu": 4183.1,
+   "puCompra": 4183.1,
+   "puVenda": 4121.41,
    "duration": {
-    "macaulayAnos": 12.915,
-    "modificada": 12.053,
-    "convexidade": 236.78,
-    "variacaoPrecoMais1pp": -10.87,
-    "variacaoPrecoMenos1pp": 13.24
+    "macaulayAnos": 12.872,
+    "modificada": 12.007,
+    "convexidade": 235.405,
+    "variacaoPrecoMais1pp": -10.83,
+    "variacaoPrecoMenos1pp": 13.18
    },
-   "pontosNaSerie": 1712
+   "pontosNaSerie": 1713
   },
   {
    "slug": "ipca-juros-2060-08-15",
@@ -351,22 +351,22 @@
    "vencimento": "2060-08-15",
    "comCupom": true,
    "destaque": false,
-   "data": "2026-12-23",
+   "data": "2026-12-28",
    "anosAteVencer": 33.425,
-   "taxa": 7.18,
-   "taxaCompra": 7.18,
-   "taxaVenda": 7.3,
-   "pu": 4229.59,
-   "puCompra": 4229.59,
-   "puVenda": 4160.05,
+   "taxa": 7.22,
+   "taxaCompra": 7.22,
+   "taxaVenda": 7.34,
+   "pu": 4209.83,
+   "puCompra": 4209.83,
+   "puVenda": 4146.25,
    "duration": {
-    "macaulayAnos": 13.255,
-    "modificada": 12.367,
-    "convexidade": 266.162,
-    "variacaoPrecoMais1pp": -11.04,
-    "variacaoPrecoMenos1pp": 13.7
+    "macaulayAnos": 13.212,
+    "modificada": 12.322,
+    "convexidade": 264.647,
+    "variacaoPrecoMais1pp": -11,
+    "variacaoPrecoMenos1pp": 13.65
    },
-   "pontosNaSerie": 472
+   "pontosNaSerie": 473
   }
  ]
 }
