@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-30T01:23:05.501Z",
+ "atualizadoEm": "2026-12-30T23:25:56.508Z",
  "nota": "LFT é pós-fixada: `taxa` aqui é o ágio/deságio sobre a Selic (pode ser negativo), não uma taxa cheia; `duration` é null por construção.",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "fontes": {
@@ -16,14 +16,14 @@
    "vencimento": "2027-03-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-28",
+   "data": "2026-12-29",
    "anosAteVencer": 0.155,
    "taxa": 0.07,
    "taxaCompra": 0.07,
    "taxaVenda": 0.08,
-   "pu": 20602.8,
-   "puCompra": 20602.8,
-   "puVenda": 20591.88,
+   "pu": 20613.27,
+   "puCompra": 20613.27,
+   "puVenda": 20602.34,
    "duration": {
     "macaulayAnos": null,
     "modificada": null,
@@ -31,7 +31,7 @@
     "variacaoPrecoMais1pp": null,
     "variacaoPrecoMenos1pp": null
    },
-   "pontosNaSerie": 1467
+   "pontosNaSerie": 1468
   },
   {
    "slug": "selic-2028-03-01",
@@ -40,14 +40,14 @@
    "vencimento": "2028-03-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-28",
+   "data": "2026-12-29",
    "anosAteVencer": 1.159,
    "taxa": 0.05,
    "taxaCompra": 0.05,
    "taxaVenda": 0.06,
-   "pu": 20593.92,
-   "puCompra": 20593.92,
-   "puVenda": 20580.95,
+   "pu": 20604.34,
+   "puCompra": 20604.34,
+   "puVenda": 20591.38,
    "duration": {
     "macaulayAnos": null,
     "modificada": null,
@@ -55,7 +55,7 @@
     "variacaoPrecoMais1pp": null,
     "variacaoPrecoMenos1pp": null
    },
-   "pontosNaSerie": 473
+   "pontosNaSerie": 474
   },
   {
    "slug": "selic-2029-03-01",
@@ -64,14 +64,14 @@
    "vencimento": "2029-03-01",
    "comCupom": false,
    "destaque": false,
-   "data": "2026-12-28",
+   "data": "2026-12-29",
    "anosAteVencer": 2.143,
    "taxa": 0.06,
    "taxaCompra": 0.06,
    "taxaVenda": 0.07,
-   "pu": 20579.85,
-   "puCompra": 20579.85,
-   "puVenda": 20564.84,
+   "pu": 20590.03,
+   "puCompra": 20590.03,
+   "puVenda": 20575.04,
    "duration": {
     "macaulayAnos": null,
     "modificada": null,
@@ -79,7 +79,7 @@
     "variacaoPrecoMais1pp": null,
     "variacaoPrecoMenos1pp": null
    },
-   "pontosNaSerie": 989
+   "pontosNaSerie": 990
   },
   {
    "slug": "selic-2031-03-01",
@@ -88,14 +88,14 @@
    "vencimento": "2031-03-01",
    "comCupom": false,
    "destaque": true,
-   "data": "2026-12-28",
+   "data": "2026-12-29",
    "anosAteVencer": 4.127,
    "taxa": 0.11,
    "taxaCompra": 0.11,
    "taxaVenda": 0.12,
-   "pu": 20513.52,
-   "puCompra": 20513.52,
-   "puVenda": 20494.47,
+   "pu": 20524.21,
+   "puCompra": 20524.21,
+   "puVenda": 20505.15,
    "duration": {
     "macaulayAnos": null,
     "modificada": null,
@@ -103,7 +103,7 @@
     "variacaoPrecoMais1pp": null,
     "variacaoPrecoMenos1pp": null
    },
-   "pontosNaSerie": 473
+   "pontosNaSerie": 474
   }
  ]
 }
