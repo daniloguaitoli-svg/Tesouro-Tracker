@@ -1,26 +1,26 @@
 # Painel — Tesouro Tracker
 
-Retrato gerado automaticamente em 2026-12-29T18:56:34.505Z.
+Retrato gerado automaticamente em 2026-12-30T01:23:05.501Z.
 
 ## Acompanhados de perto
 
 | Vencimento | Título | Taxa | Significa | PU (R$) | Duration | +1 p.p. | Data |
 | --- | --- | ---: | --- | ---: | ---: | ---: | --- |
-| 01/01/2029 | Tesouro Prefixado 2029 | 13.43% | juros nominais ao ano (a inflação do período corre por conta do investidor) | 777.99 | 1.988 a | -1.73% | 28/12/2026 |
+| 01/01/2029 | Tesouro Prefixado 2029 | 13.43% | juros nominais ao ano (a inflação do período corre por conta do investidor) | 777.99 | 1.98 a | -1.72% | 28/12/2026 |
 | 01/03/2031 | Tesouro Selic 2031 | 0.11% | ágio/deságio sobre a Selic (não é uma taxa cheia; pode ser negativo) | 20513.52 | — | — | 28/12/2026 |
-| 15/08/2032 | Tesouro IPCA+ 2032 | 7.36% | juros reais ao ano ACIMA do IPCA | 3228.98 | 5.595 a | -5.05% | 28/12/2026 |
-| 15/05/2035 | Tesouro IPCA+ 2035 | 7.38% | juros reais ao ano ACIMA do IPCA | 2657.24 | 8.321 a | -7.41% | 28/12/2026 |
+| 15/08/2032 | Tesouro IPCA+ 2032 | 7.36% | juros reais ao ano ACIMA do IPCA | 3228.98 | 5.587 a | -5.04% | 28/12/2026 |
+| 15/05/2035 | Tesouro IPCA+ 2035 | 7.38% | juros reais ao ano ACIMA do IPCA | 2657.24 | 8.313 a | -7.41% | 28/12/2026 |
 
 ## Moldura
 
 | Indicador | Valor | 12 meses | 1 semana | Data |
 | --- | ---: | ---: | ---: | --- |
 | IPCA (acum. 12m) | 4.82% | — | — | 01/11/2026 |
-| Ibovespa | 168567 pts | 5.03% | 1.58% | 29/12/2026 |
+| Ibovespa | 168225 pts | 4.82% | 1.37% | 29/12/2026 |
 | EUR/BRL | 6.0546 | -7.7% | -0.13% | 29/12/2026 |
 | USD/BRL | 5.6797 | 1.9% | 0.29% | 29/12/2026 |
-| CDI | 13.65% a.a. | — | — | 24/12/2026 |
-| Selic (meta) | 13.75% a.a. | — | — | 29/12/2026 |
+| CDI | 13.65% a.a. | — | — | 28/12/2026 |
+| Selic (meta) | 13.75% a.a. | — | — | 30/12/2026 |
 
 ## Ressalvas
 
