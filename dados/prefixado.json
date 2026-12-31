@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-30T23:25:56.508Z",
+ "atualizadoEm": "2026-12-31T01:08:03.178Z",
  "nota": "Taxas NOMINAIS (a.a., sem correção pela inflação) — não compare diretamente com as taxas reais do ntnb.json.",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "fontes": {
@@ -17,7 +17,7 @@
    "comCupom": false,
    "destaque": false,
    "data": "2026-12-29",
-   "anosAteVencer": 0.004,
+   "anosAteVencer": 0,
    "taxa": 13.48,
    "taxaCompra": 13.48,
    "taxaVenda": 13.6,
@@ -25,11 +25,11 @@
    "puCompra": 998.99,
    "puVenda": 998.48,
    "duration": {
-    "macaulayAnos": 0.004,
-    "modificada": 0.003,
-    "convexidade": 0.003,
-    "variacaoPrecoMais1pp": 0,
-    "variacaoPrecoMenos1pp": 0
+    "macaulayAnos": null,
+    "modificada": null,
+    "convexidade": null,
+    "variacaoPrecoMais1pp": null,
+    "variacaoPrecoMenos1pp": null
    },
    "pontosNaSerie": 723
   },
@@ -41,7 +41,7 @@
    "comCupom": true,
    "destaque": false,
    "data": "2026-12-29",
-   "anosAteVencer": 0.004,
+   "anosAteVencer": 0,
    "taxa": 13.69,
    "taxaCompra": 13.69,
    "taxaVenda": 13.81,
@@ -49,11 +49,11 @@
    "puCompra": 1047.74,
    "puVenda": 1047.19,
    "duration": {
-    "macaulayAnos": 0.004,
-    "modificada": 0.003,
-    "convexidade": 0.003,
-    "variacaoPrecoMais1pp": 0,
-    "variacaoPrecoMenos1pp": 0
+    "macaulayAnos": null,
+    "modificada": null,
+    "convexidade": null,
+    "variacaoPrecoMais1pp": null,
+    "variacaoPrecoMenos1pp": null
    },
    "pontosNaSerie": 1991
   },
@@ -123,7 +123,7 @@
    "duration": {
     "macaulayAnos": 1.752,
     "modificada": 1.545,
-    "convexidade": 3.98,
+    "convexidade": 3.979,
     "variacaoPrecoMais1pp": -1.53,
     "variacaoPrecoMenos1pp": 1.57
    },
@@ -170,7 +170,7 @@
    "puVenda": 940.17,
    "duration": {
     "macaulayAnos": 3.166,
-    "modificada": 2.784,
+    "modificada": 2.783,
     "convexidade": 11.512,
     "variacaoPrecoMais1pp": -2.73,
     "variacaoPrecoMenos1pp": 2.84
@@ -219,7 +219,7 @@
    "duration": {
     "macaulayAnos": 4.278,
     "modificada": 3.753,
-    "convexidade": 20.915,
+    "convexidade": 20.914,
     "variacaoPrecoMais1pp": -3.65,
     "variacaoPrecoMenos1pp": 3.86
    },
@@ -242,8 +242,8 @@
    "puVenda": 863.65,
    "duration": {
     "macaulayAnos": 5.125,
-    "modificada": 4.494,
-    "convexidade": 30.849,
+    "modificada": 4.493,
+    "convexidade": 30.847,
     "variacaoPrecoMais1pp": -4.34,
     "variacaoPrecoMenos1pp": 4.65
    },
@@ -267,7 +267,7 @@
    "duration": {
     "macaulayAnos": 5.77,
     "modificada": 5.06,
-    "convexidade": 40.644,
+    "convexidade": 40.642,
     "variacaoPrecoMais1pp": -4.86,
     "variacaoPrecoMenos1pp": 5.26
    },
