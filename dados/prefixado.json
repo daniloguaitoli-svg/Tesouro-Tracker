@@ -1,5 +1,5 @@
 {
- "atualizadoEm": "2026-12-31T18:53:49.965Z",
+ "atualizadoEm": "2027-01-01T18:54:53.216Z",
  "nota": "Taxas NOMINAIS (a.a., sem correção pela inflação) — não compare diretamente com as taxas reais do ntnb.json.",
  "geradoPor": "Tesouro-Tracker/.github/workflows/coletar-tesouro.yml",
  "fontes": {
@@ -9,54 +9,6 @@
  "convencao": "Taxas em % ao ano sobre o IPCA (taxa real). PU em reais. Prazo e duration em anos de DIAS ÚTEIS/252, a convenção do Tesouro e da ANBIMA (até 10/2026 este campo saía em dias corridos/365). variacaoPrecoMais1pp = variação % estimada do preço se a taxa real subir 1 ponto percentual, já com convexidade.",
  "aviso": "Fontes públicas, com defasagem de ao menos um dia útil. Uso informativo — não é recomendação de investimento.",
  "titulos": [
-  {
-   "slug": "prefixado-2027-01-01",
-   "nome": "Tesouro Prefixado 2027",
-   "tipo": "prefixado",
-   "vencimento": "2027-01-01",
-   "comCupom": false,
-   "destaque": false,
-   "data": "2026-12-30",
-   "anosAteVencer": 0,
-   "taxa": 13.53,
-   "taxaCompra": 13.53,
-   "taxaVenda": 13.65,
-   "pu": 999.49,
-   "puCompra": 999.49,
-   "puVenda": 998.98,
-   "duration": {
-    "macaulayAnos": null,
-    "modificada": null,
-    "convexidade": null,
-    "variacaoPrecoMais1pp": null,
-    "variacaoPrecoMenos1pp": null
-   },
-   "pontosNaSerie": 724
-  },
-  {
-   "slug": "prefixado-juros-2027-01-01",
-   "nome": "Tesouro Prefixado 2027 (juros semestrais)",
-   "tipo": "prefixado-juros",
-   "vencimento": "2027-01-01",
-   "comCupom": true,
-   "destaque": false,
-   "data": "2026-12-30",
-   "anosAteVencer": 0,
-   "taxa": 13.71,
-   "taxaCompra": 13.71,
-   "taxaVenda": 13.83,
-   "pu": 1048.27,
-   "puCompra": 1048.27,
-   "puVenda": 1047.73,
-   "duration": {
-    "macaulayAnos": null,
-    "modificada": null,
-    "convexidade": null,
-    "variacaoPrecoMais1pp": null,
-    "variacaoPrecoMenos1pp": null
-   },
-   "pontosNaSerie": 1992
-  },
   {
    "slug": "prefixado-2028-01-01",
    "nome": "Tesouro Prefixado 2028",
@@ -121,11 +73,11 @@
    "puCompra": 949.69,
    "puVenda": 995.65,
    "duration": {
-    "macaulayAnos": 1.752,
-    "modificada": 1.548,
-    "convexidade": 3.991,
-    "variacaoPrecoMais1pp": -1.53,
-    "variacaoPrecoMenos1pp": 1.57
+    "macaulayAnos": 1.843,
+    "modificada": 1.627,
+    "convexidade": 4.196,
+    "variacaoPrecoMais1pp": -1.61,
+    "variacaoPrecoMenos1pp": 1.65
    },
    "pontosNaSerie": 1992
   },
@@ -169,11 +121,11 @@
    "puCompra": 899.65,
    "puVenda": 944.33,
    "duration": {
-    "macaulayAnos": 3.168,
-    "modificada": 2.789,
-    "convexidade": 11.549,
-    "variacaoPrecoMais1pp": -2.73,
-    "variacaoPrecoMenos1pp": 2.85
+    "macaulayAnos": 3.34,
+    "modificada": 2.94,
+    "convexidade": 12.176,
+    "variacaoPrecoMais1pp": -2.88,
+    "variacaoPrecoMenos1pp": 3
    },
    "pontosNaSerie": 1715
   },
@@ -217,11 +169,11 @@
    "puCompra": 856.67,
    "puVenda": 900.47,
    "duration": {
-    "macaulayAnos": 4.283,
-    "modificada": 3.763,
-    "convexidade": 20.999,
-    "variacaoPrecoMais1pp": -3.66,
-    "variacaoPrecoMenos1pp": 3.87
+    "macaulayAnos": 4.527,
+    "modificada": 3.977,
+    "convexidade": 22.196,
+    "variacaoPrecoMais1pp": -3.87,
+    "variacaoPrecoMenos1pp": 4.09
    },
    "pontosNaSerie": 1211
   },
@@ -241,11 +193,11 @@
    "puCompra": 826.76,
    "puVenda": 869.95,
    "duration": {
-    "macaulayAnos": 5.136,
-    "modificada": 4.509,
-    "convexidade": 31.017,
-    "variacaoPrecoMais1pp": -4.35,
-    "variacaoPrecoMenos1pp": 4.66
+    "macaulayAnos": 5.439,
+    "modificada": 4.776,
+    "convexidade": 32.848,
+    "variacaoPrecoMais1pp": -4.61,
+    "variacaoPrecoMenos1pp": 4.94
    },
    "pontosNaSerie": 722
   },
@@ -265,11 +217,11 @@
    "puCompra": 805.68,
    "puVenda": 848.42,
    "duration": {
-    "macaulayAnos": 5.789,
-    "modificada": 5.084,
-    "convexidade": 40.936,
-    "variacaoPrecoMais1pp": -4.88,
-    "variacaoPrecoMenos1pp": 5.29
+    "macaulayAnos": 6.14,
+    "modificada": 5.392,
+    "convexidade": 43.416,
+    "variacaoPrecoMais1pp": -5.17,
+    "variacaoPrecoMenos1pp": 5.61
    },
    "pontosNaSerie": 226
   }
